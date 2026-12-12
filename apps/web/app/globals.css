@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Brand colors and font families configured for Tailwind CSS v4 */
+@theme {
+  --color-forest: #14532D;
+  --color-forest-dark: #0F3F22;
+  --color-mint: #DCFCE7;
+  --color-mint-soft: #F0FDF4;
+  --color-crimson: #B91C1C;
+
+  /* Map Tailwind font utilities to Next.js Google Font CSS variables */
+  --font-sans: var(--font-devanagari), var(--font-poppins), system-ui, sans-serif;
+  --font-latin: var(--font-poppins), system-ui, sans-serif;
+  --font-nepali: var(--font-devanagari), system-ui, sans-serif;
+}
+
+/* Smooth scrolling when clicking header navigation links */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Keep the page light, clean, and high-contrast */
+body {
+  background-color: #ffffff;
+  color: #111827;
+}
