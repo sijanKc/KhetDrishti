@@ -1,10 +1,25 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { Disclaimer } from "@/components/Disclaimer";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { ScanWorkspace } from "@/components/scan/ScanWorkspace";
 
 export const metadata: Metadata = {
-  title: "Crop Scan (Coming Soon) — KhetDrishti",
+  title: "Crop Scan — KhetDrishti (खेतदृष्टि)",
+  description:
+    "Upload a leaf photo of potato, tomato, or maize to check for possible crop diseases.",
 };
 
+// Leaf photo scan page matching the KhetDrishti landing, login, and register styling.
 export default function ScanPage() {
-  return <PlaceholderPage variant="scan" />;
+  return (
+    <div className="flex min-h-screen flex-col bg-mint-soft/45">
+      <Header />
+      <main className="flex-1">
+        <ScanWorkspace />
+        <Disclaimer />
+      </main>
+      <Footer />
+    </div>
+  );
 }

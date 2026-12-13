@@ -3,7 +3,7 @@
 import { useLanguage } from "@/components/LanguageProvider";
 
 // Minimal handcrafted SVGs for Potato, Tomato, and Maize (no stock photos or emojis).
-function CropIllustration({ id }: { id: "potato" | "tomato" | "maize" }) {
+export function CropIllustration({ id }: { id: "potato" | "tomato" | "maize" }) {
   if (id === "potato") {
     return (
       <svg aria-hidden="true" viewBox="0 0 48 48" className="h-11 w-11">

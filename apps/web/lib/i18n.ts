@@ -350,6 +350,77 @@ export const translations = {
           "पासवर्ड रिसेट (OTP) सेवा अहिले निर्माणको चरणमा छ—यो सुविधा छिट्टै आउँदैछ।",
       },
     },
+    scan: {
+      prototypeBadge: "प्रोटोटाइप",
+      title: "पातको फोटोबाट बाली जाँच",
+      subtitle: "बाली छान्नुहोस् र एउटा रोग लागेको पातको सफा फोटो पठाउनुहोस्।",
+      step1Label: "पाइला १ — बाली छान्नुहोस्",
+      crops: {
+        potato: {
+          name: "आलु",
+          secondary: "Potato",
+        },
+        tomato: {
+          name: "गोलभेडा",
+          secondary: "Tomato",
+        },
+        maize: {
+          name: "मकै",
+          secondary: "Maize",
+        },
+      },
+      step2Label: "पाइला २ — पातको फोटो राख्नुहोस्",
+      dropZoneTitle: "यहाँ पातको फोटो राख्नुहोस् वा छान्नुहोस्",
+      dropZoneHint: "कम्प्युटरमा फोटो तानेर यहाँ छोड्न पनि सक्नुहुन्छ (JPG, PNG, WEBP — अधिकतम ८ MB)",
+      takePhotoBtn: "फोटो खिच्नुहोस्",
+      chooseGalleryBtn: "ग्यालरीबाट छान्नुहोस्",
+      tipsTitle: "सफा फोटो खिच्ने तरिका",
+      tips: [
+        "एउटै पात मात्र देखाउनुहोस्",
+        "पात नजिकैबाट खिच्नुहोस्",
+        "राम्रो दिनको उज्यालोमा खिच्नुहोस्",
+        "पछाडिको भाग सफा र सरल राख्नुहोस्",
+        "फल होइन, पात मात्र राख्नुहोस्",
+      ],
+      previewAlt: "छानिएको पातको फोटो",
+      removeChangeBtn: "फोटो हटाउनुहोस् / बदल्नुहोस्",
+      validation: {
+        invalidType: "कृपया JPG, PNG वा WEBP फोटो मात्र छान्नुहोस्।",
+        tooLarge: "फोटो ८ MB भन्दा सानो हुनुपर्छ। कृपया अर्को फोटो छान्नुहोस्।",
+      },
+      checkBtn: "जाँच गर्नुहोस्",
+      loadingText:
+        "तपाईंको पात जाँच हुँदैछ... पहिलो पटक जाँच गर्दा अलि बढी समय लाग्न सक्छ।",
+      errors: {
+        network:
+          "जाँच सेवामा सम्पर्क हुन सकेन। कृपया एकछिन पछि फेरि प्रयास गर्नुहोस्।",
+        badRequest:
+          "यो फोटो जाँच गर्न मिलेन। कृपया ८ MB भन्दा सानो सफा पातको फोटो पठाउनुहोस्।",
+        server:
+          "जाँच सेवामा अहिले समस्या आएको छ। कृपया एकछिन पछि फेरि प्रयास गर्नुहोस्।",
+        timeout:
+          "जाँच गर्न धेरै समय लाग्यो। इन्टरनेट सुस्त हुन सक्छ—कृपया फेरि प्रयास गर्नुहोस्।",
+      },
+      result: {
+        title: "फोटो जाँचको नतिजा",
+        scanAnotherBtn: "अर्को फोटो जाँच गर्नुहोस्",
+        photoAlt: "जाँच गरिएको पातको फोटो",
+        cropLabel: "बाली",
+        healthyTitle: "पात स्वस्थ जस्तो देखिन्छ",
+        healthyNote: "यो नतिजाले रोग नदेखिएको र बाली स्वस्थ देखिएको सङ्केत गर्छ।",
+        uncertainBanner:
+          "प्रणाली यकिन हुन सकेन। कृपया एउटै पातको अझ सफा फोटो फेरि खिच्नुहोस्, वा कृषि विज्ञलाई सोध्नुहोस्।",
+        top3Heading: "मोडलको अनुमान (शीर्ष ३)",
+        estimateLabel: "मोडलको अनुमान",
+        honestyNote:
+          "यो प्रयोगशालाका फोटोमा तालिम दिइएको प्रारम्भिक प्रोटोटाइप हो। अङ्क धेरै देखिए पनि यो गलत हुन सक्छ।",
+        treatmentTitle: "उपचार",
+        fertilizerTitle: "मलखाद",
+        comingSoon: "छिट्टै आउँदैछ",
+        comingSoonNote: "यो प्रोटोटाइपमा अहिले उपलब्ध छैन।",
+        askExpertBtn: "विज्ञलाई सोध्नुहोस्",
+      },
+    },
   },
 
   en: {
@@ -696,6 +767,77 @@ export const translations = {
         successTitle: "Phone number checked!",
         successMessage:
           "Password reset via OTP is not connected yet—this feature is coming soon.",
+      },
+    },
+    scan: {
+      prototypeBadge: "Prototype",
+      title: "Check your crop from a leaf photo",
+      subtitle: "Choose your crop and add one clear leaf photo to check.",
+      step1Label: "Step 1 — Choose your crop",
+      crops: {
+        potato: {
+          name: "Potato",
+          secondary: "आलु",
+        },
+        tomato: {
+          name: "Tomato",
+          secondary: "गोलभेडा",
+        },
+        maize: {
+          name: "Maize",
+          secondary: "मकै",
+        },
+      },
+      step2Label: "Step 2 — Add a leaf photo",
+      dropZoneTitle: "Drop a leaf photo here or choose below",
+      dropZoneHint: "Desktop users can drag and drop a photo here (JPG, PNG, WEBP, max 8 MB)",
+      takePhotoBtn: "Take photo",
+      chooseGalleryBtn: "Choose from gallery",
+      tipsTitle: "Photo tips",
+      tips: [
+        "One leaf only",
+        "Close up",
+        "Good daylight",
+        "Simple background",
+        "Leaf (not fruit) only",
+      ],
+      previewAlt: "Selected leaf photo preview",
+      removeChangeBtn: "Remove / Change",
+      validation: {
+        invalidType: "Please choose a JPG, PNG, or WEBP image only.",
+        tooLarge: "The photo must be 8 MB or smaller. Please choose a smaller photo.",
+      },
+      checkBtn: "Check",
+      loadingText:
+        "Checking your leaf... the first check can take a little longer",
+      errors: {
+        network:
+          "Could not reach the checking service. Please try again in a moment.",
+        badRequest:
+          "Could not check this photo. Please send a valid leaf image under 8 MB.",
+        server:
+          "The checking service had a problem. Please try again in a moment.",
+        timeout:
+          "The check took too long. Please try again in a moment.",
+      },
+      result: {
+        title: "Leaf check result",
+        scanAnotherBtn: "Scan another photo",
+        photoAlt: "Checked leaf photo",
+        cropLabel: "Crop",
+        healthyTitle: "Leaf looks healthy",
+        healthyNote: "The top match indicates a healthy-looking leaf rather than a disease.",
+        uncertainBanner:
+          "The system is not sure. Please retake a clearer photo of one leaf, or ask an agriculture expert.",
+        top3Heading: "Model's estimate (Top 3)",
+        estimateLabel: "Model's estimate",
+        honestyNote:
+          "This is an early prototype trained on laboratory photos. It can be wrong, even when the number looks high.",
+        treatmentTitle: "Treatment",
+        fertilizerTitle: "Fertilizer",
+        comingSoon: "Coming soon",
+        comingSoonNote: "Not included in this early prototype yet.",
+        askExpertBtn: "Ask an expert",
       },
     },
   },
