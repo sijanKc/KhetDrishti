@@ -47,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ne"
+      data-scroll-behavior="smooth"
       className={`${poppins.variable} ${notoDevanagari.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-white font-sans text-gray-900">

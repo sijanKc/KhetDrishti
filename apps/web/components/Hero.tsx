@@ -65,13 +65,17 @@ export function Hero() {
               <span>{t.hero.primaryBtn}</span>
             </Link>
 
-            <Link
-              href="/scan"
-              className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-lg border border-forest bg-white px-6 py-3.5 text-base font-semibold text-forest transition-colors hover:bg-mint/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            <button
+              type="button"
+              disabled
+              className="inline-flex min-h-12 cursor-not-allowed items-center justify-center gap-2.5 rounded-lg border border-stone-300 bg-stone-100 px-6 py-3.5 text-base font-semibold text-stone-500"
             >
               <FileText className="h-5 w-5 shrink-0" />
               <span>{t.hero.secondaryBtn}</span>
-            </Link>
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-600">
+                {t.hero.comingSoon}
+              </span>
+            </button>
           </div>
         </div>
 

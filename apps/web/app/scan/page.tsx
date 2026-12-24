@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Disclaimer } from "@/components/Disclaimer";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { PublicFooter } from "@/components/PublicFooter";
+import { PublicHeader } from "@/components/PublicHeader";
 import { ScanWorkspace } from "@/components/scan/ScanWorkspace";
 
 export const metadata: Metadata = {
@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 export default function ScanPage() {
   return (
     <div className="flex min-h-screen flex-col bg-mint-soft/45">
-      <Header />
+      <PublicHeader />
       <main className="flex-1">
         <ScanWorkspace />
         <Disclaimer />
       </main>
-      <Footer />
+      <PublicFooter />
     </div>
   );
 }

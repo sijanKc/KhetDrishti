@@ -4,9 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 
-// Simple footer with logo, short description, navigation links, and copyright notice.
-export function Footer() {
+interface FooterProps {
+  dashboardHref?: string | null;
+}
+
+// Footer with logo, short description, navigation links, and copyright notice.
+export function Footer({ dashboardHref = null }: FooterProps) {
   const { t } = useLanguage();
+  const logoHref = dashboardHref ?? "/";
 
   return (
     <footer className="bg-forest text-white">
@@ -15,7 +20,7 @@ export function Footer() {
           {/* Brand logo and one-line description */}
           <div className="max-w-md">
             <Link
-              href="/"
+              href={logoHref}
               className="inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Image
@@ -38,30 +43,51 @@ export function Footer() {
               {t.footer.linksTitle}
             </h2>
             <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
-              <li>
-                <Link
-                  href="/"
-                  className="inline-flex min-h-10 items-center hover:text-mint hover:underline"
-                >
-                  {t.footer.home}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-10 items-center hover:text-mint hover:underline"
-                >
-                  {t.footer.login}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/register"
-                  className="inline-flex min-h-10 items-center hover:text-mint hover:underline"
-                >
-                  {t.footer.register}
-                </Link>
-              </li>
+              {dashboardHref ? (
+                <li>
+                  <Link
+                    href={dashboardHref}
+                    className="inline-flex min-h-10 items-center hover:text-mint hover:underline"
+                  >
+                    {t.footer.dashboard}
+                  </Link>
+                </li>
+              ) : (
+                <>
+                  <li>
+                    <Link
+                      href="/"
+                      className="inline-flex min-h-10 items-center hover:text-mint hover:underline"
+                    >
+                      {t.footer.home}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/login"
+                      className="inline-flex min-h-10 items-center hover:text-mint hover:underline"
+                    >
+                      {t.footer.login}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/register"
+                      className="inline-flex min-h-10 items-center hover:text-mint hover:underline"
+                    >
+                      {t.footer.register}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/expert/login"
+                      className="inline-flex min-h-10 items-center font-semibold text-white hover:text-mint hover:underline"
+                    >
+                      {t.footer.experts}
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
         </div>

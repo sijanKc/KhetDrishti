@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { PublicFooter } from "@/components/PublicFooter";
+import { PublicHeader } from "@/components/PublicHeader";
 import { RegisterForm } from "@/components/RegisterForm";
 
 export const metadata: Metadata = {
@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 export default function RegisterPage() {
   return (
     <div className="flex min-h-screen flex-col bg-mint-soft/45">
-      <Header />
+      <PublicHeader />
       <main className="flex-1">
         <RegisterForm />
       </main>
-      <Footer />
+      <PublicFooter />
     </div>
   );
 }

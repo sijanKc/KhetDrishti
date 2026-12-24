@@ -7,10 +7,17 @@ import { Menu, X } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { LanguageToggle } from "@/components/LanguageToggle";
 
-// Sticky top bar with logo, navigation links, language toggle, auth links, and mobile menu.
-export function Header() {
+interface HeaderProps {
+  dashboardHref?: string | null;
+}
+
+// Sticky top bar with logo, navigation links, language toggle, auth links (or Dashboard), and mobile menu.
+export function Header({ dashboardHref = null }: HeaderProps) {
   const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const isLoggedIn = Boolean(dashboardHref);
+  const logoHref = dashboardHref ?? "/";
 
   const navLinks = [
     { href: "/#how-it-works", label: t.nav.howItWorks },
@@ -24,7 +31,7 @@ export function Header() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         {/* Brand logo and title */}
         <Link
-          href="/"
+          href={logoHref}
           className="flex min-h-12 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
         >
           <Image
@@ -40,54 +47,76 @@ export function Header() {
           </span>
         </Link>
 
-        {/* Desktop navigation links */}
-        <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
-          {navLinks.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="text-sm font-medium text-stone-700 underline-offset-4 transition-colors hover:text-forest hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        {/* Desktop navigation links (shown for logged-out visitors only) */}
+        {!isLoggedIn && (
+          <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
+            {navLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-sm font-medium text-stone-700 underline-offset-4 transition-colors hover:text-forest hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
 
-        {/* Desktop controls: language toggle + login/register */}
+        {/* Desktop controls: language toggle + Dashboard (if logged in) or Login/Register */}
         <div className="hidden items-center gap-3 lg:flex">
           <LanguageToggle />
-          <Link
-            href="/login"
-            className="inline-flex min-h-12 items-center justify-center rounded-lg px-4 text-sm font-semibold text-forest transition-colors hover:bg-mint/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
-          >
-            {t.nav.login}
-          </Link>
-          <Link
-            href="/register"
-            className="inline-flex min-h-12 items-center justify-center rounded-lg bg-forest px-5 text-sm font-semibold text-white transition-colors hover:bg-forest-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
-          >
-            {t.nav.register}
-          </Link>
+          {dashboardHref ? (
+            <Link
+              href={dashboardHref}
+              className="inline-flex min-h-12 items-center justify-center rounded-lg bg-forest px-5 text-sm font-semibold text-white transition-colors hover:bg-forest-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            >
+              {t.nav.dashboard}
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="inline-flex min-h-12 items-center justify-center rounded-lg px-4 text-sm font-semibold text-forest transition-colors hover:bg-mint/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              >
+                {t.nav.login}
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-forest px-5 text-sm font-semibold text-white transition-colors hover:bg-forest-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              >
+                {t.nav.register}
+              </Link>
+            </>
+          )}
         </div>
 
-        {/* Mobile controls: language toggle + menu button */}
+        {/* Mobile controls: language toggle + Dashboard button or menu button */}
         <div className="flex items-center gap-2 lg:hidden">
           <LanguageToggle />
-          <button
-            type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-expanded={menuOpen}
-            aria-controls="mobile-menu"
-            aria-label={menuOpen ? t.nav.closeMenu : t.nav.openMenu}
-            className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-stone-300 text-forest hover:bg-mint/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
-          >
-            {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
+          {dashboardHref ? (
+            <Link
+              href={dashboardHref}
+              className="inline-flex min-h-12 items-center justify-center rounded-lg bg-forest px-4 text-sm font-semibold text-white transition-colors hover:bg-forest-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            >
+              {t.nav.dashboard}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              aria-label={menuOpen ? t.nav.closeMenu : t.nav.openMenu}
+              className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-stone-300 text-forest hover:bg-mint/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            >
+              {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Simple mobile menu drawer */}
-      {menuOpen && (
+      {/* Simple mobile menu drawer (logged-out visitors only) */}
+      {!isLoggedIn && menuOpen && (
         <div
           id="mobile-menu"
           className="border-t border-stone-200 bg-white px-4 pb-5 pt-3 lg:hidden"

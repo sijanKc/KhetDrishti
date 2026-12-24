@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { PublicFooter } from "@/components/PublicFooter";
+import { PublicHeader } from "@/components/PublicHeader";
 import { LoginForm } from "@/components/LoginForm";
 
 export const metadata: Metadata = {
@@ -12,11 +13,13 @@ export const metadata: Metadata = {
 export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col bg-mint-soft/45">
-      <Header />
+      <PublicHeader />
       <main className="flex-1">
-        <LoginForm />
+        <Suspense fallback={<div className="py-20" />}>
+          <LoginForm />
+        </Suspense>
       </main>
-      <Footer />
+      <PublicFooter />
     </div>
   );
 }

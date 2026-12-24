@@ -16,6 +16,22 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async headers() {
+    const noStoreHeader = [
+      {
+        key: "Cache-Control",
+        value: "no-store, no-cache, must-revalidate, private",
+      },
+    ];
+    return [
+      { source: "/dashboard", headers: noStoreHeader },
+      { source: "/dashboard/:path*", headers: noStoreHeader },
+      { source: "/expert", headers: noStoreHeader },
+      { source: "/expert/:path*", headers: noStoreHeader },
+      { source: "/admin", headers: noStoreHeader },
+      { source: "/admin/:path*", headers: noStoreHeader },
+    ];
+  },
 };
 
 export default nextConfig;

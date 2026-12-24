@@ -13,6 +13,8 @@ interface PasswordFieldProps {
   showLabel: string;
   hideLabel: string;
   labelAction?: ReactNode;
+  disabled?: boolean;
+  required?: boolean;
   onChange: (nextValue: string) => void;
 }
 
@@ -27,6 +29,8 @@ export function PasswordField({
   showLabel,
   hideLabel,
   labelAction,
+  disabled = false,
+  required = false,
   onChange,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
@@ -50,14 +54,17 @@ export function PasswordField({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          required={required}
           aria-invalid={Boolean(error)}
-          className={`min-h-12 w-full rounded-lg border bg-white py-2.5 pl-3.5 pr-12 text-base text-stone-900 placeholder:text-stone-400 focus:outline-2 focus:outline-offset-0 focus:outline-forest ${
+          disabled={disabled}
+          className={`min-h-12 w-full rounded-lg border bg-white py-2.5 pl-3.5 pr-12 text-base text-stone-900 placeholder:text-stone-400 focus:outline-2 focus:outline-offset-0 focus:outline-forest disabled:opacity-60 ${
             error ? "border-crimson" : "border-stone-300"
           }`}
         />
         <button
           type="button"
           onClick={() => setVisible((prev) => !prev)}
+          disabled={disabled}
           aria-label={visible ? hideLabel : showLabel}
           className="absolute inset-y-0 right-0 flex min-w-12 items-center justify-center rounded-r-lg text-stone-600 hover:text-forest focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-forest"
         >

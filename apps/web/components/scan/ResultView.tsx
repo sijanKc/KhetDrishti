@@ -1,10 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { CheckCircle2, RotateCcw, UserCheck } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { UncertainBanner } from "@/components/scan/UncertainBanner";
+import { AskExpertPanel } from "@/components/scan/AskExpertPanel";
 import { getDiseaseName } from "@/lib/disease-names";
+import type { UserRole } from "@/lib/roles";
 import {
   isHealthyPrediction,
   isUncertainPrediction,
@@ -12,18 +15,26 @@ import {
   type ScanCrop,
 } from "@/lib/scan-rules";
 
+export type SaveNoticeState = "idle" | "saved" | "failed" | "guest";
+
 interface ResultViewProps {
   crop: ScanCrop;
   previewUrl: string | null;
   result: PredictResponse;
+  reviewPhoto: File | null;
+  reviewRole: UserRole | null | undefined;
+  saveState: SaveNoticeState;
   onScanAnother: () => void;
 }
 
-// Displays top-3 model estimates, uncertainty banner, honesty note, and coming-soon placeholders.
+// Displays top-3 model estimates, uncertainty banner, save notice, honesty note, and coming-soon placeholders.
 export function ResultView({
   crop,
   previewUrl,
   result,
+  reviewPhoto,
+  reviewRole,
+  saveState,
   onScanAnother,
 }: ResultViewProps) {
   const { lang, t } = useLanguage();
@@ -162,9 +173,45 @@ export function ResultView({
         </div>
       </div>
 
+      {/* Non-blocking save notice for logged-in users and guests */}
+      {saveState !== "idle" && (
+        <div
+          aria-live="polite"
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm ${
+            saveState === "saved"
+              ? "border-forest/30 bg-mint-soft text-forest"
+              : "border-stone-200 bg-stone-50 text-stone-700"
+          }`}
+        >
+          <span className="font-medium">
+            {saveState === "saved"
+              ? rt.savedToHistory
+              : saveState === "failed"
+                ? rt.saveFailed
+                : rt.loginToSave}
+          </span>
+          {saveState === "saved" && (
+            <Link
+              href="/dashboard/history"
+              className="font-semibold underline underline-offset-4 hover:text-forest-dark"
+            >
+              {rt.viewHistoryLink}
+            </Link>
+          )}
+          {saveState === "guest" && (
+            <Link
+              href="/login"
+              className="font-semibold text-forest underline underline-offset-4 hover:text-forest-dark"
+            >
+              {rt.loginLink}
+            </Link>
+          )}
+        </div>
+      )}
+
       {/* Honesty note under results */}
       <p className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm leading-relaxed text-stone-700">
-        {rt.honestyNote}
+        {rt.honestyNote} {rt.photosNotSaved}
       </p>
 
       {/* Treatment and Fertilizer coming-soon cards */}
@@ -194,20 +241,13 @@ export function ResultView({
         </div>
       </div>
 
-      {/* Secondary disabled Ask an expert button */}
-      <div className="pt-1">
-        <button
-          type="button"
-          disabled
-          className="inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-stone-300 bg-stone-100 px-5 text-base font-semibold text-stone-500 sm:w-auto"
-        >
-          <UserCheck className="h-5 w-5 shrink-0" />
-          <span>{rt.askExpertBtn}</span>
-          <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-600">
-            {rt.comingSoon}
-          </span>
-        </button>
-      </div>
+      <AskExpertPanel
+        crop={crop}
+        result={result}
+        photo={reviewPhoto}
+        role={reviewRole}
+        uncertain={isUncertain}
+      />
     </div>
   );
 }

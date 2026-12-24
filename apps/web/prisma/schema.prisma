@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  FARMER
+  EXPERT
+  ADMIN
+}
+
+enum CaseStatus {
+  PENDING
+  TAKEN
+  ANSWERED
+  CLOSED
+}
+
+model User {
+  id                 String         @id @default(cuid())
+  name               String
+  phone              String         @unique
+  passwordHash       String
+  role               Role           @default(FARMER)
+  isActive           Boolean        @default(true)
+  mustChangePassword Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+  profile            FarmerProfile?
+  scans              Scan[]
+  plots              Plot[]
+  reviewCases        ReviewCase[]   @relation("FarmerReviewCases")
+  takenReviewCases   ReviewCase[]   @relation("ExpertReviewCases")
+}
+
+model FarmerProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  province        String
+  district        String
+  palika          String?
+  researchConsent Boolean  @default(false)
+  crops           String[] @default([])
+  landArea        Float?
+  landUnit        String?
+  hasSmartphone   Boolean?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Scan {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  crop          String
+  cropMatch     Float
+  topCode       String
+  topConfidence Float
+  results       Json
+  uncertain     Boolean
+  createdAt     DateTime     @default(now())
+  reviewCases   ReviewCase[]
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model Plot {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  crop      String
+  area      Float
+  unit      String
+  plantedOn DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model ReviewCase {
+  id              String     @id @default(cuid())
+  farmerId        String
+  farmer          User       @relation("FarmerReviewCases", fields: [farmerId], references: [id], onDelete: Cascade)
+  scanId          String?
+  scan            Scan?      @relation(fields: [scanId], references: [id], onDelete: SetNull)
+  crop            String
+  modelTopCode    String
+  modelConfidence Float
+  cropMatch       Float
+  modelTop3       Json
+  farmerNote      String?
+  photoPath       String
+  status          CaseStatus @default(PENDING)
+  priority        Float
+  takenById       String?
+  takenBy         User?      @relation("ExpertReviewCases", fields: [takenById], references: [id], onDelete: SetNull)
+  takenAt         DateTime?
+  answeredAt      DateTime?
+  expertLabel     String?
+  expertAdvice    String?
+  needMorePhotos  Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+
+  @@index([status, priority(sort: Desc)])
+  @@index([farmerId, createdAt(sort: Desc)])
+  @@index([takenById, status])
+}

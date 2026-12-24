@@ -5,7 +5,7 @@ import { Loader2, SearchCheck } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { CropPicker } from "@/components/scan/CropPicker";
 import { PhotoPicker } from "@/components/scan/PhotoPicker";
-import { ResultView } from "@/components/scan/ResultView";
+import { ResultView, type SaveNoticeState } from "@/components/scan/ResultView";
 import { resizeImageForUpload } from "@/lib/image-resize";
 import {
   ALLOWED_IMAGE_TYPES,
@@ -14,6 +14,7 @@ import {
   type PredictResponse,
   type ScanCrop,
 } from "@/lib/scan-rules";
+import { isUserRole, type UserRole } from "@/lib/roles";
 
 type ScanStatus = "idle" | "loading" | "success" | "error";
 type ValidationErrorKey = "invalidType" | "tooLarge";
@@ -26,6 +27,10 @@ export function ScanWorkspace() {
 
   const [crop, setCrop] = useState<ScanCrop | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [reviewPhoto, setReviewPhoto] = useState<File | null>(null);
+  const [reviewRole, setReviewRole] = useState<UserRole | null | undefined>(
+    undefined
+  );
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const [status, setStatus] = useState<ScanStatus>("idle");
@@ -33,6 +38,7 @@ export function ScanWorkspace() {
     useState<ValidationErrorKey | null>(null);
   const [apiError, setApiError] = useState<ApiErrorKey | null>(null);
   const [result, setResult] = useState<PredictResponse | null>(null);
+  const [saveState, setSaveState] = useState<SaveNoticeState>("idle");
 
   const activeControllerRef = useRef<AbortController | null>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -57,6 +63,7 @@ export function ScanWorkspace() {
 
   function handleFilePicked(file: File) {
     setApiError(null);
+    setReviewPhoto(null);
 
     const isAllowedType = (ALLOWED_IMAGE_TYPES as readonly string[]).includes(
       file.type
@@ -78,6 +85,8 @@ export function ScanWorkspace() {
 
   function handleRemovePhoto() {
     setSelectedFile(null);
+    setReviewPhoto(null);
+    setReviewRole(undefined);
     setValidationError(null);
     setApiError(null);
     updatePreview(null);
@@ -87,10 +96,53 @@ export function ScanWorkspace() {
     activeControllerRef.current?.abort();
     setStatus("idle");
     setResult(null);
+    setSaveState("idle");
     setApiError(null);
     setValidationError(null);
     setSelectedFile(null);
+    setReviewPhoto(null);
+    setReviewRole(undefined);
     updatePreview(null);
+  }
+
+  // Save scan result in the background for logged-in users; never blocks showing the result.
+  async function persistScanIfLoggedIn(
+    selectedCrop: ScanCrop,
+    prediction: PredictResponse
+  ) {
+    try {
+      const meResponse = await fetch("/api/me", { cache: "no-store" });
+      if (!meResponse.ok) {
+        setReviewRole(null);
+        setSaveState("guest");
+        return;
+      }
+      const meData = (await meResponse.json()) as {
+        loggedIn?: boolean;
+        role?: unknown;
+      };
+      if (!meData.loggedIn) {
+        setReviewRole(null);
+        setSaveState("guest");
+        return;
+      }
+      setReviewRole(isUserRole(meData.role) ? meData.role : null);
+
+      const saveResponse = await fetch("/api/scans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          crop: selectedCrop,
+          cropMatch: prediction.crop_match,
+          results: prediction.top3.slice(0, 3),
+        }),
+      });
+
+      setSaveState(saveResponse.status === 201 ? "saved" : "failed");
+    } catch {
+      setReviewRole(null);
+      setSaveState("failed");
+    }
   }
 
   async function handleCheck() {
@@ -119,6 +171,7 @@ export function ScanWorkspace() {
 
     try {
       const uploadFile = await resizeImageForUpload(selectedFile);
+      setReviewPhoto(uploadFile);
       const formData = new FormData();
       formData.append("file", uploadFile, uploadFile.name);
 
@@ -153,12 +206,15 @@ export function ScanWorkspace() {
         return;
       }
 
-      setResult({
+      const normalizedResult: PredictResponse = {
         crop: data.crop,
         crop_match: data.crop_match,
         top3: data.top3,
-      });
+      };
+      setResult(normalizedResult);
+      setSaveState("idle");
       setStatus("success");
+      void persistScanIfLoggedIn(crop, normalizedResult);
     } catch {
       setStatus("error");
       setApiError(timedOut ? "timeout" : "network");
@@ -196,6 +252,9 @@ export function ScanWorkspace() {
               crop={crop}
               previewUrl={previewUrl}
               result={result}
+              reviewPhoto={reviewPhoto}
+              reviewRole={reviewRole}
+              saveState={saveState}
               onScanAnother={handleScanAnother}
             />
           ) : (
