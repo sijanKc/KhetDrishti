@@ -41,9 +41,28 @@ img/            Logo
 cd apps/ml-service
 py -3.13 -m venv venv
 venv\Scripts\Activate.ps1
-pip install tensorflow==2.21.0 keras==3.15.1 fastapi uvicorn pillow python-multipart numpy
+pip install tensorflow==2.22.1 keras==3.15.1 fastapi uvicorn pillow python-multipart numpy
+python -c "import tensorflow as tf; print(tf.__version__)"
 uvicorn main:app --reload
 ```
+
+If TensorFlow fails to import on native Windows with a DLL initialization error,
+run the ML service in WSL 2 instead. In Ubuntu, install the Python venv support
+and run the service from the project folder mounted under `/mnt/c`:
+
+```
+sudo apt update
+sudo apt install -y python3-pip python3.12-venv
+cd /mnt/c/path/to/project/apps/ml-service
+python3 -m venv .venv
+source .venv/bin/activate
+pip install tensorflow==2.22.1 keras==3.15.1 fastapi uvicorn pillow python-multipart numpy
+python -c "import tensorflow as tf; print(tf.__version__)"
+uvicorn main:app --host 0.0.0.0 --reload
+```
+
+Replace `/mnt/c/path/to/project` with the mounted location of your Windows
+checkout. WSL 2 forwards the service on port 8000 to Windows localhost.
 
 The model files must be in `apps/ml-service/model/` (`model_v1.keras`, `class_names.json`).
 Check: http://127.0.0.1:8000/health

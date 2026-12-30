@@ -15,21 +15,43 @@ export interface ExpertHistoryItem {
   agreed: boolean;
 }
 
+export interface ExpertHistoryFilters {
+  page: number;
+  crop: "all" | "potato" | "tomato" | "maize";
+  agreement: "all" | "agreed" | "disagreed";
+  from?: string;
+  to?: string;
+}
+
 export function ExpertHistoryList({
   cases,
   agreed,
   disagreed,
   page,
   pageCount,
+  filters,
 }: {
   cases: ExpertHistoryItem[];
   agreed: number;
   disagreed: number;
   page: number;
   pageCount: number;
+  filters: ExpertHistoryFilters;
 }) {
   const { lang, t } = useLanguage();
   const text = t.expertReview;
+
+  function pageUrl(nextPage: number): string {
+    const params = new URLSearchParams();
+    params.set("page", String(nextPage));
+    if (filters.crop !== "all") params.set("crop", filters.crop);
+    if (filters.agreement !== "all") {
+      params.set("agreement", filters.agreement);
+    }
+    if (filters.from) params.set("from", filters.from);
+    if (filters.to) params.set("to", filters.to);
+    return `/expert/history?${params.toString()}`;
+  }
 
   return (
     <div className="space-y-5">
@@ -50,9 +72,81 @@ export function ExpertHistoryList({
         </p>
       </section>
 
+      <form
+        method="get"
+        className="grid gap-3 rounded-2xl border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <label className="space-y-1 text-sm font-semibold text-stone-800">
+          <span>{text.filterCrop}</span>
+          <select
+            name="crop"
+            defaultValue={filters.crop}
+            className="min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 text-base"
+          >
+            <option value="all">{text.cropAll}</option>
+            <option value="potato">{text.cropPotato}</option>
+            <option value="tomato">{text.cropTomato}</option>
+            <option value="maize">{text.cropMaize}</option>
+          </select>
+        </label>
+        <label className="space-y-1 text-sm font-semibold text-stone-800">
+          <span>{text.filterAgreement}</span>
+          <select
+            name="agreement"
+            defaultValue={filters.agreement}
+            className="min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 text-base"
+          >
+            <option value="all">{text.filterAllAnswers}</option>
+            <option value="agreed">{text.filterAgreed}</option>
+            <option value="disagreed">{text.filterDisagreed}</option>
+          </select>
+        </label>
+        <label className="space-y-1 text-sm font-semibold text-stone-800">
+          <span>{text.dateFrom}</span>
+          <input
+            type="date"
+            name="from"
+            max={filters.to}
+            defaultValue={filters.from ?? ""}
+            className="min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 text-base"
+          />
+        </label>
+        <label className="space-y-1 text-sm font-semibold text-stone-800">
+          <span>{text.dateTo}</span>
+          <input
+            type="date"
+            name="to"
+            min={filters.from}
+            defaultValue={filters.to ?? ""}
+            className="min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 text-base"
+          />
+        </label>
+        <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
+          <button
+            type="submit"
+            className="inline-flex min-h-12 flex-1 items-center justify-center rounded-lg bg-forest px-4 font-semibold text-white hover:bg-forest-dark"
+          >
+            {text.applyFilters}
+          </button>
+          <Link
+            href="/expert/history"
+            className="inline-flex min-h-12 items-center justify-center rounded-lg border border-stone-300 px-4 font-semibold text-stone-700"
+          >
+            {text.clearFilters}
+          </Link>
+        </div>
+      </form>
+
       {cases.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-6 text-center">
-          <p className="font-semibold text-stone-800">{text.historyEmpty}</p>
+          <p className="font-semibold text-stone-800">
+            {filters.crop !== "all" ||
+            filters.agreement !== "all" ||
+            filters.from ||
+            filters.to
+              ? text.historyFilteredEmpty
+              : text.historyEmpty}
+          </p>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -72,6 +166,10 @@ export function ExpertHistoryList({
                       {reviewCase.expertLabel === "unknown"
                         ? text.unknownLabel
                         : getDiseaseName(reviewCase.expertLabel, lang)}
+                    </p>
+                    <p className="mt-1 text-sm text-stone-600">
+                      {text.modelTopEstimate}:{" "}
+                      {getDiseaseName(reviewCase.modelTopCode, lang)}
                     </p>
                     <p className="mt-1 text-sm text-stone-600">
                       {text.answeredOn}:{" "}
@@ -102,7 +200,7 @@ export function ExpertHistoryList({
           className="flex items-center justify-between gap-3 rounded-xl bg-white p-3"
         >
           <Link
-            href={`/expert/history?page=${Math.max(1, page - 1)}`}
+            href={pageUrl(Math.max(1, page - 1))}
             aria-disabled={page <= 1}
             tabIndex={page <= 1 ? -1 : 0}
             className={`inline-flex min-h-11 items-center rounded-lg px-3 font-semibold ${
@@ -115,7 +213,7 @@ export function ExpertHistoryList({
             {text.page} {page}
           </span>
           <Link
-            href={`/expert/history?page=${Math.min(pageCount, page + 1)}`}
+            href={pageUrl(Math.min(pageCount, page + 1))}
             aria-disabled={page >= pageCount}
             tabIndex={page >= pageCount ? -1 : 0}
             className={`inline-flex min-h-11 items-center rounded-lg px-3 font-semibold ${

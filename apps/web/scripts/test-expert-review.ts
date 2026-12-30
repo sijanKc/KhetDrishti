@@ -5,6 +5,11 @@ import {
 } from "@/lib/case-photo-validation";
 import { MaxHeap } from "@/lib/dsa/maxHeap";
 import { priorityScore } from "@/lib/expert-queue";
+import {
+  answerReviewCaseSchema,
+  expertHistoryQuerySchema,
+  expertQueueQuerySchema,
+} from "@/lib/validation";
 
 interface Item {
   id: number;
@@ -98,6 +103,55 @@ assert.ok(
       { modelConfidence: 0.8, cropMatch: 0.6, createdAt: newest },
       now
     )
+);
+
+assert.equal(
+  expertQueueQuerySchema.safeParse({
+    page: "2",
+    crop: "maize",
+    priority: "high",
+    waiting: "6h",
+  }).success,
+  true
+);
+assert.equal(
+  expertQueueQuerySchema.safeParse({
+    page: "1",
+    crop: "all",
+    priority: "all",
+    waiting: "any",
+    unexpected: "value",
+  }).success,
+  false
+);
+assert.equal(
+  expertHistoryQuerySchema.safeParse({
+    page: "1",
+    crop: "all",
+    agreement: "all",
+    from: "",
+    to: "",
+  }).success,
+  true
+);
+assert.equal(
+  expertHistoryQuerySchema.safeParse({
+    page: "1",
+    crop: "all",
+    agreement: "all",
+    from: "2026-12-25",
+    to: "2026-12-24",
+  }).success,
+  false
+);
+assert.equal(
+  answerReviewCaseSchema.safeParse({
+    label: "unknown",
+    advice: "Please inspect the leaf again.",
+    needMorePhotos: false,
+    needMorePhotosReason: "The image is too dark.",
+  }).success,
+  false
 );
 
 assert.equal(

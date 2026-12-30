@@ -74,6 +74,22 @@ function isValidPastOrTodayDate(value: string): boolean {
   return parsed.getTime() <= todayUtcEnd;
 }
 
+function isValidDate(value: string): boolean {
+  if (!DATE_ONLY_REGEX.test(value)) {
+    return false;
+  }
+  const [yearStr, monthStr, dayStr] = value.split("-");
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
 export const registerSchema = z
   .object({
     name: z
@@ -207,8 +223,14 @@ export const answerReviewCaseSchema = z
       ),
     advice: z.string().trim().min(10).max(500),
     needMorePhotos: z.boolean(),
+    needMorePhotosReason: z.string().trim().max(140).default(""),
   })
-  .strict();
+  .strict()
+  .refine(
+    ({ needMorePhotos, needMorePhotosReason }) =>
+      needMorePhotos || needMorePhotosReason.length === 0,
+    { message: "Photo reason requires a photo request." }
+  );
 
 export const emptyBodySchema = z.object({}).strict();
 
@@ -225,6 +247,53 @@ export const pageQuerySchema = z
       .transform(Number),
   })
   .strict();
+
+const expertCropQuerySchema = z.enum(["all", ...SCAN_CROPS]).default("all");
+
+export const expertQueueQuerySchema = z
+  .object({
+    page: z
+      .string()
+      .regex(/^[1-9]\d{0,4}$/)
+      .default("1")
+      .transform(Number),
+    crop: expertCropQuerySchema,
+    priority: z.enum(["all", "high", "medium", "low"]).default("all"),
+    waiting: z.enum(["any", "1h", "6h", "24h"]).default("any"),
+  })
+  .strict();
+
+export const expertHistoryQuerySchema = z
+  .object({
+    page: z
+      .string()
+      .regex(/^[1-9]\d{0,4}$/)
+      .default("1")
+      .transform(Number),
+    crop: expertCropQuerySchema,
+    agreement: z.enum(["all", "agreed", "disagreed"]).default("all"),
+    from: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(DATE_ONLY_REGEX)
+        .refine((value) => isValidDate(value), { message: "Invalid date." })
+        .optional()
+    ),
+    to: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(DATE_ONLY_REGEX)
+        .refine((value) => isValidDate(value), { message: "Invalid date." })
+        .optional()
+    ),
+  })
+  .strict()
+  .refine(
+    ({ from, to }) => !from || !to || from <= to,
+    { message: "Start date must not be after end date." }
+  );
 
 const plotFieldsSchema = z.object({
   name: z

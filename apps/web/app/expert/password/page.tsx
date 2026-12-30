@@ -1,54 +1,47 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { PasswordChangeForm } from "@/components/PasswordChangeForm";
-import { LanguageToggle } from "@/components/LanguageToggle";
-import { LogoutButton } from "@/components/LogoutButton";
+import { ExpertFrame } from "@/components/expert/ExpertFrame";
+import { ExpertLoadingFallback } from "@/components/expert/ExpertLoadingFallback";
+import { ExpertPageError } from "@/components/expert/ExpertPageError";
 import { requireRoleUser } from "@/lib/auth";
-import { DashboardLoadingFallback } from "@/components/DashboardShell";
+import { logExpertServerError } from "@/lib/expert-errors";
+import { requeueExpiredTakenCases } from "@/lib/expert-queue";
+import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
   title: "Change password — KhetDrishti Expert",
-  robots: { index: false, follow: false },
 };
 
 async function ExpertPasswordContent() {
-  await requireRoleUser("EXPERT", "/expert/login");
+  const user = await requireRoleUser("EXPERT", "/expert/login");
+  let pendingCount: number | null = null;
+  let countFailed = false;
+  try {
+    await requeueExpiredTakenCases();
+    pendingCount = await prisma.reviewCase.count({ where: { status: "PENDING" } });
+  } catch (error) {
+    logExpertServerError("password-pending-count", error);
+    countFailed = true;
+  }
 
   return (
-    <main className="min-h-screen bg-mint-soft/45 px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mx-auto max-w-2xl">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-3">
-          <Link
-            href="/expert"
-            className="flex min-h-12 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
-          >
-            <Image
-              src="/logo.png"
-              alt="KhetDrishti"
-              width={42}
-              height={42}
-              className="h-10 w-10 rounded-full object-contain"
-            />
-            <span className="font-bold text-forest">KhetDrishti</span>
-          </Link>
-          <div className="flex items-center gap-2">
-            <LanguageToggle />
-            <LogoutButton redirectTo="/expert/login" />
-          </div>
-        </header>
-        <section className="rounded-2xl border border-forest/15 bg-white p-6 shadow-sm sm:p-9">
-          <PasswordChangeForm />
-        </section>
-      </div>
-    </main>
+    <ExpertFrame name={user.name} pendingCount={pendingCount}>
+      <section className="space-y-4 rounded-2xl border border-forest/15 bg-white p-6 shadow-sm sm:p-9">
+        {countFailed && (
+          <p role="alert" aria-live="polite" className="rounded-xl bg-red-50 p-4 font-medium text-crimson">
+            <ExpertPageError page="pendingCountLoadError" />
+          </p>
+        )}
+        <PasswordChangeForm />
+      </section>
+    </ExpertFrame>
   );
 }
 
 export default function ExpertPasswordPage() {
   return (
-    <Suspense fallback={<DashboardLoadingFallback />}>
+    <Suspense fallback={<ExpertLoadingFallback />}>
       <ExpertPasswordContent />
     </Suspense>
   );

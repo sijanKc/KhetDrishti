@@ -36,7 +36,7 @@ export async function requeueExpiredTakenCases(
     now.getTime() - CASE_TAKE_TIMEOUT_MINUTES * 60 * 1000
   );
   const expired = await prisma.reviewCase.findMany({
-    where: { status: "TAKEN", takenAt: { lt: cutoff } },
+    where: { status: "TAKEN", takenAt: { lt: cutoff }, answeredAt: null },
     select: { id: true },
   });
   if (expired.length === 0) {
@@ -48,6 +48,7 @@ export async function requeueExpiredTakenCases(
       id: { in: expired.map(({ id }) => id) },
       status: "TAKEN",
       takenAt: { lt: cutoff },
+      answeredAt: null,
     },
     data: { status: "PENDING", takenById: null, takenAt: null },
   });

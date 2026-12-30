@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { writeAudit } from "@/lib/audit-stub";
 import { getActiveSessionUser } from "@/lib/auth";
+import { logExpertServerError } from "@/lib/expert-errors";
 import { requeueExpiredTakenCases } from "@/lib/expert-queue";
 import { prisma } from "@/lib/prisma";
 import { answerReviewCaseSchema, reviewCaseIdSchema } from "@/lib/validation";
@@ -41,7 +42,9 @@ export async function POST(
         status: "ANSWERED",
         answeredAt: new Date(),
         expertLabel: parsedBody.data.label,
-        expertAdvice: parsedBody.data.advice,
+        expertAdvice: parsedBody.data.needMorePhotosReason
+          ? `${parsedBody.data.advice}\n\n${parsedBody.data.needMorePhotosReason}`
+          : parsedBody.data.advice,
         needMorePhotos: parsedBody.data.needMorePhotos,
       },
     });
@@ -62,7 +65,8 @@ export async function POST(
       meta: { caseId: id },
     });
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
+    logExpertServerError("answer-case-db", error);
     return NextResponse.json(
       { error: "caseUpdateFailed" },
       { status: 500 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { writeAudit } from "@/lib/audit-stub";
 import { getActiveSessionUser } from "@/lib/auth";
+import { logExpertServerError } from "@/lib/expert-errors";
 import { hasValidEmptyBody } from "@/lib/empty-body";
 import { requeueExpiredTakenCases } from "@/lib/expert-queue";
 import { prisma } from "@/lib/prisma";
@@ -56,7 +57,8 @@ export async function POST(
       meta: { caseId: id },
     });
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
+    logExpertServerError("take-case-db", error);
     return NextResponse.json(
       { error: "caseUpdateFailed" },
       { status: 500 }
