@@ -210,6 +210,8 @@ export const createReviewCaseFormSchema = z
     top3: z.string().max(100_000),
     note: z.string().trim().max(500).default(""),
     consent: z.literal("true"),
+    gateStatus: z.enum(["accept", "not_leaf", "needs_expert"]).optional(),
+    cropMismatch: z.enum(["true", "false"]).optional(),
   })
   .strict();
 
@@ -233,6 +235,47 @@ export const answerReviewCaseSchema = z
   );
 
 export const emptyBodySchema = z.object({}).strict();
+
+export const forgotPasswordSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, { message: "fullNameLength" })
+      .max(60, { message: "fullNameLength" }),
+    phone: z
+      .string()
+      .trim()
+      .regex(NEPAL_PHONE_REGEX, { message: "phoneInvalid" }),
+  })
+  .strict();
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const adminResetRequestsQuerySchema = z
+  .object({
+    status: z.enum(["PENDING", "DONE", "REJECTED", "ALL"]).default("PENDING"),
+    page: z
+      .string()
+      .regex(/^[1-9]\d{0,4}$/)
+      .default("1")
+      .transform(Number),
+  })
+  .strict();
+
+export type AdminResetRequestsQuery = z.infer<
+  typeof adminResetRequestsQuerySchema
+>;
+
+export const rejectResetRequestSchema = z
+  .object({
+    note: z.string().trim().max(200, { message: "noteMaxLength" }).default(""),
+  })
+  .strict();
+
+export const entityIdSchema = z
+  .object({ id: z.string().trim().min(1).max(64) })
+  .strict();
 
 export const reviewCaseIdSchema = z
   .object({ id: z.string().trim().min(1).max(64) })

@@ -1,8 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Disclaimer } from "@/components/Disclaimer";
 import { ScanDetailView } from "@/components/dashboard/ScanDetailView";
+import { canShowTreatmentAdvice } from "@/lib/advice-rules";
 import { requireRoleUser } from "@/lib/auth";
+import { getDiseaseInfo } from "@/lib/disease-info";
 import { prisma } from "@/lib/prisma";
 import type { PredictionItem } from "@/lib/scan-rules";
 
@@ -68,19 +71,36 @@ async function ScanDetailContent({
     notFound();
   }
 
+  const parsedResults = parseResults(scan.results);
+  const canShowAdvice = canShowTreatmentAdvice({
+    crop: scan.crop,
+    status: "accept",
+    crop_mismatch: false,
+    crop_match: scan.cropMatch,
+    top3: parsedResults,
+    uncertain: scan.uncertain,
+  });
+  const treatmentEntry = canShowAdvice
+    ? await getDiseaseInfo(scan.topCode)
+    : null;
+
   return (
-    <ScanDetailView
-      scan={{
-        id: scan.id,
-        crop: scan.crop,
-        cropMatch: scan.cropMatch,
-        topCode: scan.topCode,
-        topConfidence: scan.topConfidence,
-        results: parseResults(scan.results),
-        uncertain: scan.uncertain,
-        createdAt: scan.createdAt.toISOString(),
-      }}
-    />
+    <>
+      <ScanDetailView
+        scan={{
+          id: scan.id,
+          crop: scan.crop,
+          cropMatch: scan.cropMatch,
+          topCode: scan.topCode,
+          topConfidence: scan.topConfidence,
+          results: parsedResults,
+          uncertain: scan.uncertain,
+          createdAt: scan.createdAt.toISOString(),
+        }}
+        treatmentEntry={treatmentEntry}
+      />
+      <Disclaimer />
+    </>
   );
 }
 

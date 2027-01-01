@@ -1,10 +1,21 @@
 import { Suspense, type ReactNode } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { requireAdminUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 
 async function AdminAuthGate({ children }: { children: ReactNode }) {
   await requireAdminUser();
-  return <AdminShell>{children}</AdminShell>;
+  let pendingResetCount: number | null = null;
+  try {
+    pendingResetCount = await prisma.passwordResetRequest.count({
+      where: { status: "PENDING" },
+    });
+  } catch {
+    pendingResetCount = null;
+  }
+  return (
+    <AdminShell pendingResetCount={pendingResetCount}>{children}</AdminShell>
+  );
 }
 
 function AdminLoadingFallback() {

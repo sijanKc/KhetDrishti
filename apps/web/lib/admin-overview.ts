@@ -28,6 +28,7 @@ export interface AdminOverviewData {
     uncertainScans: number | null;
     deactivatedFarmers: number | null;
     mustChangePassword: number | null;
+    pendingResetRequests: number | null;
   };
   dailyScans: DailyScanBucket[] | null;
   scansByCrop: CropCount[] | null;
@@ -87,6 +88,7 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
     uncertainScans,
     deactivatedFarmers,
     mustChangePassword,
+    pendingResetRequests,
     recentScanDates,
     cropGroups,
     diseaseGroups,
@@ -113,6 +115,9 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
     ),
     safeQuery(() =>
       prisma.user.count({ where: { mustChangePassword: true } })
+    ),
+    safeQuery(() =>
+      prisma.passwordResetRequest.count({ where: { status: "PENDING" } })
     ),
     safeQuery(() =>
       prisma.scan.findMany({
@@ -177,6 +182,7 @@ export async function getAdminOverviewData(): Promise<AdminOverviewData> {
       uncertainScans,
       deactivatedFarmers,
       mustChangePassword,
+      pendingResetRequests,
     },
     dailyScans,
     scansByCrop,

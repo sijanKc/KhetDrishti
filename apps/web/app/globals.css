@@ -24,3 +24,68 @@ body {
   background-color: #ffffff;
   color: #111827;
 }
+
+/* Scan frame horizontal green sweep animation */
+@keyframes scan-sweep {
+  0%,
+  100% {
+    top: 8%;
+  }
+  50% {
+    top: 88%;
+  }
+}
+
+.scan-line {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    rgba(20, 83, 45, 0) 0%,
+    #14532d 18%,
+    #4ade80 50%,
+    #14532d 82%,
+    rgba(20, 83, 45, 0) 100%
+  );
+  box-shadow: 0 0 14px 2px rgba(74, 222, 128, 0.7);
+  animation: scan-sweep 2.4s ease-in-out infinite;
+}
+
+/* Subtle entrance for the scan verdict card */
+@keyframes verdict-fade-slide {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.verdict-enter {
+  animation: verdict-fade-slide 0.35s ease-out both;
+}
+
+.scan-reduced-spinner {
+  display: none;
+}
+
+/* Respect user motion preferences: stop sweep/entrance animations and show a plain spinner */
+@media (prefers-reduced-motion: reduce) {
+  .scan-line {
+    display: none;
+    animation: none;
+  }
+
+  .scan-reduced-spinner {
+    display: inline-flex;
+  }
+
+  .verdict-enter {
+    animation: none;
+  }
+}

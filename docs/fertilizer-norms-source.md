@@ -1,8 +1,9 @@
 # Fertilizer Norms Source Template
 
-Fill this table by hand from official sources (NARC / Krishi Diary / Department of Agriculture).
-Do not enter estimates or unverified numbers. After verification by an agriculture technician,
-record the exact values and source in `apps/web/lib/fertilizer-norms.ts` and set `verified = true`.
+Use this table to record information from official sources (NARC / Krishi Diary / Department
+of Agriculture) before entering it in the admin page at `/admin/norms`. Do not enter estimates
+or unverified values. Only an agriculture technician should verify a norm. Farmers see a norm
+only after its required nutrient amounts, a reference, and verification are all present.
 
 | Crop | Region (Hill / Terai / Valley) | N (kg/ha) | P2O5 (kg/ha) | K2O (kg/ha) | FYM (t/ha) | Source (Document / Page / Year) | Who Verified | Date |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

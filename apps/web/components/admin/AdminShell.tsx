@@ -11,6 +11,7 @@ import {
   BookOpen,
   ClipboardList,
   FlaskConical,
+  KeyRound,
   LayoutDashboard,
   Menu,
   ShieldCheck,
@@ -23,20 +24,35 @@ import { LogoutButton } from "@/components/LogoutButton";
 
 interface AdminShellProps {
   children: ReactNode;
+  pendingResetCount?: number | null;
 }
 
-export function AdminShell({ children }: AdminShellProps) {
+export function AdminShell({
+  children,
+  pendingResetCount = null,
+}: AdminShellProps) {
   const pathname = usePathname();
   const { t } = useLanguage();
   const at = t.admin;
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const navItems = [
+  const navItems: Array<{
+    href: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    badge?: number | null;
+  }> = [
     { href: "/admin", label: at.nav.overview, icon: LayoutDashboard },
     { href: "/admin/farmers", label: at.nav.farmers, icon: Users },
     { href: "/admin/experts", label: at.nav.experts, icon: UserCog },
+    {
+      href: "/admin/reset-requests",
+      label: at.nav.resetRequests,
+      icon: KeyRound,
+      badge: pendingResetCount,
+    },
     { href: "/admin/knowledge-base", label: at.nav.knowledgeBase, icon: BookOpen },
-    { href: "/admin/fertilizer-norms", label: at.nav.fertilizerNorms, icon: FlaskConical },
+    { href: "/admin/norms", label: at.nav.fertilizerNorms, icon: FlaskConical },
     { href: "/admin/notices", label: at.nav.notices, icon: Bell },
     { href: "/admin/statistics", label: at.nav.statistics, icon: BarChart3 },
     { href: "/admin/audit-log", label: at.nav.auditLog, icon: ClipboardList },
@@ -61,14 +77,28 @@ export function AdminShell({ children }: AdminShellProps) {
               href={item.href}
               onClick={onNavigate}
               aria-current={isActive ? "page" : undefined}
-              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] ${
+              className={`flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D] ${
                 isActive
                   ? "bg-[#14532D] text-white"
                   : "text-stone-700 hover:bg-stone-100 hover:text-stone-900"
               }`}
             >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span>{item.label}</span>
+              <span className="flex min-w-0 items-center gap-3">
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </span>
+              {typeof item.badge === "number" && item.badge > 0 && (
+                <span
+                  aria-label={`${item.badge} pending`}
+                  className={`inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold ${
+                    isActive
+                      ? "bg-white text-[#14532D]"
+                      : "bg-amber-100 text-amber-900"
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
             </Link>
           );
         })}

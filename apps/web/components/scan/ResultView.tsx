@@ -1,19 +1,19 @@
 "use client";
 
-import Image from "next/image";
+import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, RotateCcw } from "lucide-react";
+import { RefreshCw, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { UncertainBanner } from "@/components/scan/UncertainBanner";
+import { ActionRow } from "@/components/scan/ActionRow";
 import { AskExpertPanel } from "@/components/scan/AskExpertPanel";
-import { getDiseaseName } from "@/lib/disease-names";
+import { OtherPossibilities } from "@/components/scan/OtherPossibilities";
+import { TreatmentPanel } from "@/components/scan/TreatmentPanel";
+import { VerdictCard } from "@/components/scan/VerdictCard";
+import { getTreatmentVisibility } from "@/lib/advice-rules";
 import type { UserRole } from "@/lib/roles";
-import {
-  isHealthyPrediction,
-  isUncertainPrediction,
-  type PredictResponse,
-  type ScanCrop,
-} from "@/lib/scan-rules";
+import type { PredictResponse, ScanCrop } from "@/lib/scan-rules";
+import { getScanVerdict } from "@/lib/scan-verdict";
+import { ScanFertilizerCard } from "@/components/fertilizer/ScanFertilizerCard";
 
 export type SaveNoticeState = "idle" | "saved" | "failed" | "guest";
 
@@ -25,9 +25,14 @@ interface ResultViewProps {
   reviewRole: UserRole | null | undefined;
   saveState: SaveNoticeState;
   onScanAnother: () => void;
+  onCheckAsCrop: (nextCrop: ScanCrop) => void;
+  onTreatmentOpenChange?: (open: boolean) => void;
+  prefillExpertNote?: string | null;
 }
 
-// Displays top-3 model estimates, uncertainty banner, save notice, honesty note, and coming-soon placeholders.
+// Displays ONE clear verdict card first, then collapsed runner-ups, actions,
+// dedicated in-page treatment panel (side panel on desktop), fertilizer card,
+// honesty note, save notice, and expert panel.
 export function ResultView({
   crop,
   previewUrl,
@@ -36,218 +41,251 @@ export function ResultView({
   reviewRole,
   saveState,
   onScanAnother,
+  onCheckAsCrop,
+  onTreatmentOpenChange,
+  prefillExpertNote,
 }: ResultViewProps) {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const rt = t.scan.result;
-  const cropLabel = t.scan.crops[crop];
+  const verdict = getScanVerdict(result, crop);
+  const visibility = getTreatmentVisibility({
+    crop,
+    status: result.status,
+    crop_mismatch: result.crop_mismatch,
+    crop_match: result.crop_match,
+    top3: result.top3,
+  });
 
-  const top1 = result.top3[0];
-  const isHealthyTop1 = top1 ? isHealthyPrediction(top1.code) : false;
-  const isUncertain = isUncertainPrediction(result);
+  const [treatmentOpen, setTreatmentOpen] = useState(false);
+  const [expertPrefill, setExpertPrefill] = useState<{
+    key: number;
+    note: string;
+    open: boolean;
+  }>(() => ({
+    key: 0,
+    note: prefillExpertNote ?? "",
+    open: Boolean(prefillExpertNote),
+  }));
 
-  return (
-    <div className="space-y-6">
-      {/* Header row with reset button */}
-      <div className="flex flex-col gap-3 border-b border-stone-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-stone-900 sm:text-2xl">
-            {rt.title}
-          </h2>
-          <p className="mt-1 text-sm font-medium text-stone-600">
-            {rt.cropLabel}:{" "}
-            <span className="font-bold text-forest">
-              {cropLabel.name} ({cropLabel.secondary})
-            </span>
-          </p>
-        </div>
+  function updateTreatmentOpen(next: boolean) {
+    setTreatmentOpen(next);
+    onTreatmentOpenChange?.(next);
+  }
 
+  function scrollToElement(id: string) {
+    const el = document.getElementById(id);
+    if (!el) {
+      return;
+    }
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    const focusable = el.querySelector<HTMLElement>(
+      "button:not([disabled]), a[href], summary"
+    );
+    focusable?.focus({ preventScroll: true });
+  }
+
+  function handleSeeTreatment() {
+    const next = !treatmentOpen;
+    updateTreatmentOpen(next);
+    if (next) {
+      window.requestAnimationFrame(() => scrollToElement("treatment-panel"));
+    }
+  }
+
+  function handleReportWrongInfo(prefilledNote: string) {
+    setExpertPrefill((prev) => ({
+      key: prev.key + 1,
+      note: prefilledNote,
+      open: true,
+    }));
+    window.requestAnimationFrame(() => scrollToElement("ask-expert-section"));
+  }
+
+  // Gate verdicts: not_leaf, needs_expert, crop_mismatch
+  if (
+    verdict.kind === "not_leaf" ||
+    verdict.kind === "needs_expert" ||
+    verdict.kind === "crop_mismatch"
+  ) {
+    const predictedCrop =
+      result.predicted_crop && result.predicted_crop !== crop
+        ? result.predicted_crop
+        : undefined;
+    const predictedLabel = predictedCrop
+      ? t.scan.crops[predictedCrop].name
+      : "";
+
+    const secondaryAction =
+      verdict.kind === "crop_mismatch" && predictedCrop ? (
+        <button
+          type="button"
+          onClick={() => onCheckAsCrop(predictedCrop)}
+          disabled={!reviewPhoto}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-forest bg-white px-5 text-base font-semibold text-forest transition-colors hover:bg-mint/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        >
+          <RefreshCw aria-hidden="true" className="h-5 w-5 shrink-0" />
+          <span>
+            {rt.checkAsCropBtn.replace("{predicted}", predictedLabel)}
+          </span>
+        </button>
+      ) : (
         <button
           type="button"
           onClick={onScanAnother}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-forest bg-white px-4 text-sm font-semibold text-forest transition-colors hover:bg-mint/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+          className={
+            verdict.kind === "not_leaf"
+              ? "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 text-base font-semibold text-white transition-colors hover:bg-forest-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest sm:w-auto"
+              : "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-forest bg-white px-5 text-base font-semibold text-forest transition-colors hover:bg-mint/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest sm:w-auto"
+          }
         >
-          <RotateCcw className="h-4 w-4 shrink-0" />
-          <span>{rt.scanAnotherBtn}</span>
+          <RotateCcw aria-hidden="true" className="h-5 w-5 shrink-0" />
+          <span>{rt.takeAnotherPhotoBtn}</span>
         </button>
-      </div>
+      );
 
-      {/* Photo thumbnail beside the result area */}
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-        {previewUrl && (
-          <div className="h-32 w-32 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-100 sm:h-36 sm:w-36">
-            <Image
-              src={previewUrl}
-              alt={rt.photoAlt}
-              width={144}
-              height={144}
-              unoptimized
-              className="h-full w-full object-cover"
-            />
-          </div>
-        )}
-
-        <div className="min-w-0 flex-1 space-y-4">
-          {isHealthyTop1 && !isUncertain && (
-            <div className="rounded-xl border border-forest/30 bg-mint-soft px-4 py-3.5">
-              <div className="flex items-center gap-2 text-forest">
-                <CheckCircle2 className="h-5 w-5 shrink-0" />
-                <p className="text-base font-bold">{rt.healthyTitle}</p>
-              </div>
-              <p className="mt-1 text-sm leading-relaxed text-stone-700">
-                {rt.healthyNote}
-              </p>
-            </div>
-          )}
-
-          {/* Yellow uncertain banner above the top-3 list */}
-          {isUncertain && <UncertainBanner />}
-
-          {/* Top-3 predictions list */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-stone-900">
-                {rt.top3Heading}
-              </h3>
-              <span className="text-xs font-medium text-stone-600">
-                {rt.estimateLabel}
-              </span>
-            </div>
-
-            <ul className="space-y-2.5">
-              {result.top3.slice(0, 3).map((item, index) => {
-                const percent = Math.round(
-                  Math.max(0, Math.min(1, item.confidence)) * 100
-                );
-                const isFirst = index === 0;
-
-                return (
-                  <li
-                    key={item.code}
-                    className={`rounded-xl border p-4 ${
-                      isFirst
-                        ? "border-forest bg-mint-soft/80"
-                        : "border-stone-200 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p
-                        className={`text-sm sm:text-base ${
-                          isFirst
-                            ? "font-bold text-stone-900"
-                            : "font-medium text-stone-800"
-                        }`}
-                      >
-                        {getDiseaseName(item.code, lang)}
-                      </p>
-                      <span
-                        className={`shrink-0 text-sm sm:text-base ${
-                          isFirst
-                            ? "font-bold text-forest"
-                            : "font-semibold text-stone-700"
-                        }`}
-                      >
-                        {percent}%
-                      </span>
-                    </div>
-
-                    <div
-                      aria-hidden="true"
-                      className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-mint"
-                    >
-                      <div
-                        className={`h-full rounded-full ${
-                          isFirst ? "bg-forest" : "bg-stone-400"
-                        }`}
-                        style={{ width: `${percent}%` }}
-                      />
-                    </div>
-
-                    <p className="mt-1.5 text-xs text-stone-500">
-                      {rt.estimateLabel}: {percent}%
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      {/* Non-blocking save notice for logged-in users and guests */}
-      {saveState !== "idle" && (
-        <div
-          aria-live="polite"
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm ${
-            saveState === "saved"
-              ? "border-forest/30 bg-mint-soft text-forest"
-              : "border-stone-200 bg-stone-50 text-stone-700"
-          }`}
-        >
-          <span className="font-medium">
-            {saveState === "saved"
-              ? rt.savedToHistory
-              : saveState === "failed"
-                ? rt.saveFailed
-                : rt.loginToSave}
-          </span>
-          {saveState === "saved" && (
-            <Link
-              href="/dashboard/history"
-              className="font-semibold underline underline-offset-4 hover:text-forest-dark"
-            >
-              {rt.viewHistoryLink}
-            </Link>
-          )}
-          {saveState === "guest" && (
-            <Link
-              href="/login"
-              className="font-semibold text-forest underline underline-offset-4 hover:text-forest-dark"
-            >
-              {rt.loginLink}
-            </Link>
-          )}
-        </div>
-      )}
-
-      {/* Honesty note under results */}
-      <p className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm leading-relaxed text-stone-700">
-        {rt.honestyNote} {rt.photosNotSaved}
-      </p>
-
-      {/* Treatment and Fertilizer coming-soon cards */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-stone-200 bg-white p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-bold text-stone-900">
-              {rt.treatmentTitle}
-            </h3>
-            <span className="rounded-full bg-mint px-2.5 py-0.5 text-xs font-semibold text-forest">
-              {rt.comingSoon}
-            </span>
-          </div>
-          <p className="mt-2 text-sm text-stone-600">{rt.comingSoonNote}</p>
-        </div>
-
-        <div className="rounded-xl border border-stone-200 bg-white p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-bold text-stone-900">
-              {rt.fertilizerTitle}
-            </h3>
-            <span className="rounded-full bg-mint px-2.5 py-0.5 text-xs font-semibold text-forest">
-              {rt.comingSoon}
-            </span>
-          </div>
-          <p className="mt-2 text-sm text-stone-600">{rt.comingSoonNote}</p>
-        </div>
-      </div>
-
+    const expertSlot = (
       <AskExpertPanel
         crop={crop}
         result={result}
         photo={reviewPhoto}
         role={reviewRole}
-        uncertain={isUncertain}
+        uncertain={false}
+        defaultNote={
+          verdict.kind === "needs_expert" ? rt.needsExpertDefaultNote : ""
+        }
+        buttonLabel={
+          verdict.kind === "needs_expert" ? rt.needsExpertAskBtn : undefined
+        }
+        hideSuggestion
+        secondaryAction={secondaryAction}
       />
+    );
+
+    return (
+      <div className="space-y-5">
+        <VerdictCard
+          crop={crop}
+          previewUrl={previewUrl}
+          result={result}
+          verdict={verdict}
+          expertSlot={expertSlot}
+        />
+
+        <p className="rounded-[20px] border border-stone-200 bg-stone-50 px-5 py-3.5 text-sm leading-relaxed text-stone-700">
+          {rt.photosNotSaved}
+        </p>
+      </div>
+    );
+  }
+
+  const top1 = result.top3[0];
+  const isUncertain = verdict.level === "not_sure";
+  const otherItems = result.top3.slice(1, 3);
+  const canOpenTreatment = verdict.kind === "disease" && Boolean(top1);
+
+  return (
+    <div
+      className={
+        treatmentOpen && canOpenTreatment && top1
+          ? "grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start"
+          : "space-y-5"
+      }
+    >
+      {/* Left column (full width when treatment panel is closed) */}
+      <div className="min-w-0 space-y-5">
+        {/* Primary single verdict card */}
+        <VerdictCard
+          crop={crop}
+          previewUrl={previewUrl}
+          result={result}
+          verdict={verdict}
+          onAskExpertScroll={() => scrollToElement("ask-expert-section")}
+        />
+
+        {/* Collapsed "Other possibilities (2)" */}
+        <OtherPossibilities items={otherItems} />
+
+        {/* Three big action buttons */}
+        <ActionRow
+          hasTreatment={canOpenTreatment}
+          isTreatmentOpen={treatmentOpen}
+          onSeeTreatment={handleSeeTreatment}
+          onAskExpert={() => scrollToElement("ask-expert-section")}
+          onScanAnother={onScanAnother}
+        />
+
+        <ScanFertilizerCard crop={crop} />
+
+        {/* Single honesty note */}
+        <p className="rounded-[20px] border border-stone-200 bg-stone-50 px-5 py-3.5 text-sm leading-relaxed text-stone-700">
+          {rt.honestyNote} {rt.photosNotSaved}
+        </p>
+
+        {/* Non-blocking save notice for logged-in users and guests */}
+        {saveState !== "idle" && (
+          <div
+            aria-live="polite"
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-[20px] border px-5 py-3.5 text-sm ${
+              saveState === "saved"
+                ? "border-forest/30 bg-mint-soft text-forest"
+                : "border-stone-200 bg-stone-50 text-stone-700"
+            }`}
+          >
+            <span className="font-medium">
+              {saveState === "saved"
+                ? rt.savedToHistory
+                : saveState === "failed"
+                  ? rt.saveFailed
+                  : rt.loginToSave}
+            </span>
+            {saveState === "saved" && (
+              <Link
+                href="/dashboard/history"
+                className="font-semibold underline underline-offset-4 hover:text-forest-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              >
+                {rt.viewHistoryLink}
+              </Link>
+            )}
+            {saveState === "guest" && (
+              <Link
+                href="/login"
+                className="font-semibold text-forest underline underline-offset-4 hover:text-forest-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              >
+                {rt.loginLink}
+              </Link>
+            )}
+          </div>
+        )}
+
+        {/* Existing Ask-an-expert flow (unchanged eligibility & API contract) */}
+        <div id="ask-expert-section">
+          <AskExpertPanel
+            key={expertPrefill.key}
+            crop={crop}
+            result={result}
+            photo={reviewPhoto}
+            role={reviewRole}
+            uncertain={isUncertain}
+            defaultNote={expertPrefill.note}
+            defaultOpen={expertPrefill.open}
+          />
+        </div>
+      </div>
+
+      {/* Dedicated treatment panel: scrolls into view on phones, sticky side panel on desktop */}
+      {treatmentOpen && canOpenTreatment && top1 && (
+        <div className="min-w-0 lg:sticky lg:top-24">
+          <TreatmentPanel
+            crop={crop}
+            diseaseCode={top1.code}
+            visibility={visibility}
+            onClose={() => updateTreatmentOpen(false)}
+            onAskExpert={() => scrollToElement("ask-expert-section")}
+            onScanAnother={onScanAnother}
+            onReportWrongInfo={handleReportWrongInfo}
+          />
+        </div>
+      )}
     </div>
   );
 }

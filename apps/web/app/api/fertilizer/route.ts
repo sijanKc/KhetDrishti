@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getActiveSessionUser } from "@/lib/auth";
 import { areaToHectares, calculateFertilizer } from "@/lib/fertilizer";
 import {
-  FERTILIZER_NORMS,
+  getFertilizerNorm,
   type FertilizerCrop,
   isFertilizerNormReady,
 } from "@/lib/fertilizer-norms";
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
     }
 
     const areaHa = areaToHectares(area, unit);
-    const norm = FERTILIZER_NORMS[crop];
+    const norm = await getFertilizerNorm(crop);
 
     // Never return numeric norms or kg doses if the crop norm is unverified.
     if (!isFertilizerNormReady(norm)) {
@@ -148,6 +148,8 @@ export async function POST(request: Request) {
         fym_t_per_ha: norm.fym_t_per_ha,
         applicationNote: norm.applicationNote,
         source: norm.source,
+        references: norm.references,
+        reviewedBy: norm.reviewedBy,
       },
       result: {
         urea_kg: result.urea_kg,

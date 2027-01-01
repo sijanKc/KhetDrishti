@@ -20,20 +20,28 @@ enum CaseStatus {
   CLOSED
 }
 
+enum ResetStatus {
+  PENDING
+  DONE
+  REJECTED
+}
+
 model User {
-  id                 String         @id @default(cuid())
-  name               String
-  phone              String         @unique
-  passwordHash       String
-  role               Role           @default(FARMER)
-  isActive           Boolean        @default(true)
-  mustChangePassword Boolean        @default(false)
-  createdAt          DateTime       @default(now())
-  profile            FarmerProfile?
-  scans              Scan[]
-  plots              Plot[]
-  reviewCases        ReviewCase[]   @relation("FarmerReviewCases")
-  takenReviewCases   ReviewCase[]   @relation("ExpertReviewCases")
+  id                    String                 @id @default(cuid())
+  name                  String
+  phone                 String                 @unique
+  passwordHash          String
+  role                  Role                   @default(FARMER)
+  isActive              Boolean                @default(true)
+  mustChangePassword    Boolean                @default(false)
+  createdAt             DateTime               @default(now())
+  profile               FarmerProfile?
+  scans                 Scan[]
+  plots                 Plot[]
+  reviewCases           ReviewCase[]           @relation("FarmerReviewCases")
+  takenReviewCases      ReviewCase[]           @relation("ExpertReviewCases")
+  passwordResetRequests PasswordResetRequest[] @relation("PasswordResetTargetUser")
+  handledPasswordResets PasswordResetRequest[] @relation("PasswordResetAdminHandler")
 }
 
 model FarmerProfile {
@@ -109,4 +117,69 @@ model ReviewCase {
   @@index([status, priority(sort: Desc)])
   @@index([farmerId, createdAt(sort: Desc)])
   @@index([takenById, status])
+}
+
+model PasswordResetRequest {
+  id             String      @id @default(cuid())
+  userId         String?
+  user           User?       @relation("PasswordResetTargetUser", fields: [userId], references: [id], onDelete: SetNull)
+  submittedPhone String
+  submittedName  String
+  status         ResetStatus @default(PENDING)
+  ip             String?
+  createdAt      DateTime    @default(now())
+  handledById    String?
+  handledBy      User?       @relation("PasswordResetAdminHandler", fields: [handledById], references: [id], onDelete: SetNull)
+  handledAt      DateTime?
+  adminNote      String?     @db.VarChar(200)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([submittedPhone])
+}
+
+model DiseaseInfo {
+  code       String   @id
+  nameEn     String?
+  nameNe     String?
+  symptomsEn String?
+  symptomsNe String?
+  causeEn    String?
+  causeNe    String?
+  preventionEn String?
+  preventionNe String?
+  treatmentEn String?
+  treatmentNe String?
+  reviewedBy String?
+  references Json?
+  verified   Boolean  @default(false)
+  verifiedAt DateTime?
+}
+
+model FertilizerNorm {
+  id              String   @id @default(cuid())
+  crop            String   @unique
+  nKgPerHa        Float?
+  p2o5KgPerHa     Float?
+  k2oKgPerHa      Float?
+  fymTPerHa       Float?
+  applicationNote String?
+  source          String?
+  references      Json?
+  reviewedBy      String?
+  verified        Boolean  @default(false)
+  verifiedNote    String?
+  verifiedAt      DateTime?
+  updatedById     String
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  actorId   String
+  targetId  String
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([targetId, createdAt(sort: Desc)])
 }

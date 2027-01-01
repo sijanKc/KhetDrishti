@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Loader2, Trash2 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { TreatmentPanel } from "@/components/scan/TreatmentPanel";
 import { UncertainBanner } from "@/components/scan/UncertainBanner";
+import { getTreatmentVisibility } from "@/lib/advice-rules";
+import type { DiseaseInfoEntry } from "@/lib/disease-info";
 import { getDiseaseName } from "@/lib/disease-names";
 import { formatDate } from "@/lib/format";
 import {
@@ -38,7 +41,13 @@ function getCropLabel(
   return crop;
 }
 
-export function ScanDetailView({ scan }: { scan: ScanDetailData }) {
+export function ScanDetailView({
+  scan,
+  treatmentEntry = null,
+}: {
+  scan: ScanDetailData;
+  treatmentEntry?: DiseaseInfoEntry | null;
+}) {
   const router = useRouter();
   const { lang, t } = useLanguage();
   const ht = t.dashboard.history;
@@ -50,6 +59,14 @@ export function ScanDetailView({ scan }: { scan: ScanDetailData }) {
 
   const top1 = scan.results[0];
   const isHealthyTop1 = top1 ? isHealthyPrediction(top1.code) : false;
+  const treatmentVisibility = getTreatmentVisibility({
+    crop: scan.crop,
+    status: "accept",
+    crop_mismatch: false,
+    crop_match: scan.cropMatch,
+    top3: scan.results,
+    uncertain: scan.uncertain,
+  });
 
   async function handleConfirmDelete() {
     if (deleting) {
@@ -78,7 +95,7 @@ export function ScanDetailView({ scan }: { scan: ScanDetailData }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <Link
         href="/dashboard/history"
         className="inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-forest hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
@@ -87,6 +104,7 @@ export function ScanDetailView({ scan }: { scan: ScanDetailData }) {
         <span>{ht.backToHistory}</span>
       </Link>
 
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
       <div className="space-y-6 rounded-2xl border border-forest/15 bg-white p-5 shadow-xs sm:p-8">
         <div className="border-b border-stone-200 pb-4">
           <h1 className="text-2xl font-bold text-stone-900 sm:text-3xl">
@@ -249,6 +267,18 @@ export function ScanDetailView({ scan }: { scan: ScanDetailData }) {
             </button>
           )}
         </div>
+      </div>
+
+      {/* Same treatment panel as /scan (stacked on phones, side panel on desktop) */}
+      <div className="min-w-0 lg:sticky lg:top-24">
+        <TreatmentPanel
+          crop={scan.crop}
+          diseaseCode={scan.topCode}
+          visibility={treatmentVisibility}
+          initialEntry={treatmentEntry}
+          historyMode
+        />
+      </div>
       </div>
     </div>
   );

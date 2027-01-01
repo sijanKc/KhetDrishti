@@ -97,6 +97,17 @@ export function OverviewView({ data }: OverviewViewProps) {
       href: "/admin/farmers",
     });
   }
+  if (
+    counts.pendingResetRequests !== null &&
+    counts.pendingResetRequests > 0
+  ) {
+    attentionItems.push({
+      key: "resetRequests",
+      label: ot.needsAttention.pendingResetRequests,
+      value: String(counts.pendingResetRequests),
+      href: "/admin/reset-requests",
+    });
+  }
   if (data.mlStatus === "offline") {
     attentionItems.push({
       key: "ml",

@@ -3,6 +3,7 @@ import {
   isValidCasePhoto,
   MAX_CASE_PHOTO_BYTES,
 } from "@/lib/case-photo-validation";
+import { hasValidEmptyBody } from "@/lib/empty-body";
 import { MaxHeap } from "@/lib/dsa/maxHeap";
 import { priorityScore } from "@/lib/expert-queue";
 import {
@@ -10,6 +11,26 @@ import {
   expertHistoryQuerySchema,
   expertQueueQuerySchema,
 } from "@/lib/validation";
+
+function testTakingPendingCaseWithEmptyBody(): Promise<void> {
+  const requestInit: RequestInit & { duplex: "half" } = {
+    method: "POST",
+    body: new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  };
+  const takePendingCaseRequest = new Request(
+    "http://localhost/api/expert/cases/case-1/take",
+    requestInit
+  );
+  assert.equal(takePendingCaseRequest.headers.get("content-type"), null);
+  return hasValidEmptyBody(takePendingCaseRequest).then((valid) =>
+    assert.equal(valid, true)
+  );
+}
 
 interface Item {
   id: number;
@@ -192,4 +213,11 @@ assert.equal(
   false
 );
 
-console.log("Expert review heap and priority checks passed.");
+testTakingPendingCaseWithEmptyBody()
+  .then(() =>
+    console.log("Expert review and empty take-body checks passed.")
+  )
+  .catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  });

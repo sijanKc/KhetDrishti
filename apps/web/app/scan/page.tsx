@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 // Leaf photo scan page matching the KhetDrishti landing, login, and register styling.
 export default function ScanPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-mint-soft/45">
+    <div className="flex min-h-screen flex-col bg-mint-soft">
       <PublicHeader />
       <main className="flex-1">
         <ScanWorkspace />

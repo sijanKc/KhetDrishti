@@ -5,7 +5,11 @@ export async function hasValidEmptyBody(request: Request): Promise<boolean> {
     return true;
   }
   try {
-    return emptyBodySchema.safeParse(await request.json()).success;
+    const body = await request.text();
+    if (body.trim() === "") {
+      return true;
+    }
+    return emptyBodySchema.safeParse(JSON.parse(body)).success;
   } catch {
     return false;
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { AdminFarmerListQuery } from "@/lib/validation";
@@ -372,6 +373,7 @@ export function FarmersListView({
 }
 
 export interface AdminFarmerDetail {
+  id: string;
   name: string;
   maskedPhone: string;
   province: string;
@@ -388,10 +390,57 @@ export interface AdminFarmerDetail {
 export function FarmerDetailView({ farmer }: { farmer: AdminFarmerDetail }) {
   const { lang, t } = useLanguage();
   const detail = t.admin.farmers.detail;
+  const [confirmReveal, setConfirmReveal] = useState(false);
+  const [revealing, setRevealing] = useState(false);
+  const [revealedPhone, setRevealedPhone] = useState<string | null>(null);
+  const [revealError, setRevealError] = useState<string | null>(null);
+
+  // Never retain revealed full phone number after leaving the page.
+  useEffect(() => {
+    return () => {
+      setRevealedPhone(null);
+    };
+  }, []);
+
+  async function handleRevealPhone() {
+    if (revealing) {
+      return;
+    }
+    setRevealing(true);
+    setRevealError(null);
+    try {
+      const response = await fetch(
+        `/api/admin/farmers/${farmer.id}/reveal-phone`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        }
+      );
+      if (response.status === 429) {
+        setRevealError(detail.revealRateLimited);
+        return;
+      }
+      if (!response.ok) {
+        setRevealError(detail.revealError);
+        return;
+      }
+      const data = (await response.json()) as { phone?: unknown };
+      if (typeof data.phone !== "string") {
+        setRevealError(detail.revealError);
+        return;
+      }
+      setRevealedPhone(data.phone);
+      setConfirmReveal(false);
+    } catch {
+      setRevealError(detail.revealError);
+    } finally {
+      setRevealing(false);
+    }
+  }
 
   const facts = [
     [detail.name, farmer.name],
-    [detail.phone, farmer.maskedPhone],
     [detail.province, farmer.province || detail.notProvided],
     [detail.district, farmer.district || detail.notProvided],
     [detail.palika, farmer.palika || detail.notProvided],
@@ -432,6 +481,75 @@ export function FarmerDetailView({ farmer }: { farmer: AdminFarmerDetail }) {
       <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
         <h2 className="text-lg font-bold text-stone-900">{detail.profileTitle}</h2>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-lg bg-stone-50 p-3 sm:col-span-2">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+              {detail.phone}
+            </dt>
+            <dd className="mt-1 space-y-2.5 text-sm font-medium text-stone-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-base font-semibold">
+                  {revealedPhone ?? farmer.maskedPhone}
+                </span>
+                {revealedPhone ? (
+                  <button
+                    type="button"
+                    onClick={() => setRevealedPhone(null)}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 text-xs font-semibold text-stone-800 hover:bg-stone-100"
+                  >
+                    {detail.hidePhone}
+                  </button>
+                ) : !confirmReveal ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRevealError(null);
+                      setConfirmReveal(true);
+                    }}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-[#14532D] bg-white px-4 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                  >
+                    {detail.revealPhone}
+                  </button>
+                ) : null}
+              </div>
+
+              {confirmReveal && !revealedPhone && (
+                <div
+                  role="region"
+                  aria-live="polite"
+                  className="space-y-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950"
+                >
+                  <p className="font-medium">{detail.revealConfirmText}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={revealing}
+                      onClick={() => void handleRevealPhone()}
+                      className="inline-flex min-h-11 items-center rounded-lg bg-[#14532D] px-4 text-xs font-semibold text-white hover:bg-[#0f4224] disabled:opacity-60"
+                    >
+                      {revealing ? detail.revealing : detail.revealConfirmBtn}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={revealing}
+                      onClick={() => {
+                        setConfirmReveal(false);
+                        setRevealError(null);
+                      }}
+                      className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 text-xs font-semibold text-stone-800 hover:bg-stone-50"
+                    >
+                      {detail.cancel}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {revealError && (
+                <p role="alert" aria-live="polite" className="text-xs font-medium text-crimson">
+                  {revealError}
+                </p>
+              )}
+            </dd>
+          </div>
           {facts.map(([label, value]) => (
             <div key={label} className="rounded-lg bg-stone-50 p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">

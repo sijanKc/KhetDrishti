@@ -13,6 +13,12 @@ export const JPEG_QUALITY = 0.9;
 export const PREDICT_TIMEOUT_MS = 60_000;
 
 export type ScanCrop = "potato" | "tomato" | "maize";
+export const PREDICT_STATUSES = [
+  "not_leaf",
+  "accept",
+  "needs_expert",
+] as const;
+export type PredictStatus = (typeof PREDICT_STATUSES)[number];
 
 export interface PredictionItem {
   code: string;
@@ -21,8 +27,27 @@ export interface PredictionItem {
 
 export interface PredictResponse {
   crop: string;
+  status: PredictStatus;
+  in_distribution?: boolean;
   crop_match: number;
+  predicted_crop?: ScanCrop;
+  crop_mismatch?: boolean;
+  similarity?: number;
+  other_prob?: number;
+  green_share?: number;
   top3: PredictionItem[];
+}
+
+export function isScanCrop(value: unknown): value is ScanCrop {
+  return value === "potato" || value === "tomato" || value === "maize";
+}
+
+// Older ML service versions omit `status`; treat missing/unknown values as "accept".
+export function normalizePredictStatus(value: unknown): PredictStatus {
+  if (value === "not_leaf" || value === "accept" || value === "needs_expert") {
+    return value;
+  }
+  return "accept";
 }
 
 export function isHealthyPrediction(code: string): boolean {
@@ -35,4 +60,13 @@ export function isUncertainPrediction(result: PredictResponse): boolean {
     return true;
   }
   return top1.confidence < MIN_CONFIDENCE || result.crop_match < MIN_CROP_MATCH;
+}
+
+export function canAskExpert(result: PredictResponse): boolean {
+  return (
+    result.status === "not_leaf" ||
+    result.status === "needs_expert" ||
+    result.crop_mismatch === true ||
+    isUncertainPrediction(result)
+  );
 }

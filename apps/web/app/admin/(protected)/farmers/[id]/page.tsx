@@ -40,6 +40,7 @@ async function FarmerDetailContent({
         role: "FARMER",
       },
       select: {
+        id: true,
         name: true,
         phone: true,
         isActive: true,
@@ -64,6 +65,7 @@ async function FarmerDetailContent({
 
     if (record) {
       farmer = {
+        id: record.id,
         name: record.name,
         maskedPhone: maskPhone(record.phone),
         province: record.profile?.province ?? "",

@@ -30,19 +30,11 @@ export function LoginForm() {
 
   const justRegistered = searchParams.get("registered") === "1";
 
-  const [mode, setMode] = useState<"login" | "forgot">("login");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<LoginErrors>({});
   const [serverError, setServerError] = useState<ServerErrorKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
-  // Switch cleanly between login and forgot-password info views.
-  function switchMode(nextMode: "login" | "forgot") {
-    setMode(nextMode);
-    setErrors({});
-    setServerError(null);
-  }
 
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -125,39 +117,8 @@ export function LoginForm() {
           {lf.expertLoginLink}
         </Link>
       </p>
-      {mode === "forgot" ? (
-        <div>
-          <div className="border-b border-stone-200 pb-5">
-            <span className="inline-block border-b-2 border-crimson pb-0.5 text-xs font-bold text-crimson">
-              {lf.forgot.badge}
-            </span>
-            <h1 className="mt-3 text-2xl font-bold text-stone-900 sm:text-3xl">
-              {lf.forgot.title}
-            </h1>
-            <p className="mt-2 text-base leading-relaxed text-stone-600">
-              {lf.forgot.subtitle}
-            </p>
-          </div>
-
-          <div className="mt-6 rounded-xl border border-forest/20 bg-mint-soft/70 p-4 text-sm leading-relaxed text-stone-800">
-            <p className="font-bold text-forest">{lf.forgot.successTitle}</p>
-            <p className="mt-1">{lf.forgot.successMessage}</p>
-          </div>
-
-          <div className="mt-6">
-            <button
-              type="button"
-              onClick={() => switchMode("login")}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-forest px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-forest-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
-            >
-              <ArrowLeft className="h-5 w-5" />
-              <span>{lf.forgot.backToLogin}</span>
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div>
-          <div className="border-b border-stone-200 pb-5">
+      <div>
+        <div className="border-b border-stone-200 pb-5">
             <h1 className="text-2xl font-bold text-stone-900 sm:text-3xl">
               {lf.title}
             </h1>
@@ -239,13 +200,12 @@ export function LoginForm() {
               showLabel={rf.showPassword}
               hideLabel={rf.hidePassword}
               labelAction={
-                <button
-                  type="button"
-                  onClick={() => switchMode("forgot")}
+                <Link
+                  href="/forgot-password"
                   className="text-sm font-semibold text-forest underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
                 >
                   {lf.forgot.linkLabel}
-                </button>
+                </Link>
               }
               onChange={setPassword}
             />
@@ -287,7 +247,6 @@ export function LoginForm() {
             </div>
           </form>
         </div>
-      )}
     </AuthShell>
   );
 }

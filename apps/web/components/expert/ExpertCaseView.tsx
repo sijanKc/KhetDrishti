@@ -60,6 +60,15 @@ export function ExpertCaseView({ reviewCase }: { reviewCase: ExpertCaseViewData 
     [reviewCase.province, reviewCase.district]
       .filter((part): part is string => Boolean(part))
       .join(" · ") || text.locationUnavailable;
+  const takeCaseErrorMessages: Record<string, string> = {
+    AUTH_REQUIRED: text.takeCaseErrors.authRequired,
+    EXPERT_ONLY: text.takeCaseErrors.expertOnly,
+    INVALID_REQUEST: text.takeCaseErrors.invalidRequest,
+    INVALID_CASE_ID: text.takeCaseErrors.invalidCaseId,
+    CASE_NOT_FOUND: text.takeCaseErrors.caseNotFound,
+    CASE_NOT_AVAILABLE: text.takeCaseErrors.caseNotAvailable,
+    CASE_UPDATE_FAILED: text.takeCaseErrors.updateFailed,
+  };
 
   async function runAction(path: string, body?: unknown) {
     if (busy) return false;
@@ -76,9 +85,18 @@ export function ExpertCaseView({ reviewCase }: { reviewCase: ExpertCaseViewData 
             }
           : {}),
       });
-      const data = (await response.json()) as { error?: unknown };
+      const data = (await response.json()) as {
+        code?: unknown;
+        error?: unknown;
+      };
       if (!response.ok) {
-        if (
+        const takeCaseError =
+          typeof data.code === "string"
+            ? takeCaseErrorMessages[data.code]
+            : undefined;
+        if (takeCaseError) {
+          setError(takeCaseError);
+        } else if (
           data.error === "anotherExpertAlreadyTookThisCase" ||
           data.error === "caseNotTakenByYou"
         ) {

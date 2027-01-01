@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { AdminPlaceholder } from "@/components/admin/AdminPlaceholder";
+import { redirect } from "next/navigation";
+import { requireAdminUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Fertilizer norms — KhetDrishti Admin",
 };
 
-export default function AdminFertilizerNormsPage() {
-  return <AdminPlaceholder title="Fertilizer norms" />;
+export default async function AdminFertilizerNormsPage() {
+  await requireAdminUser();
+  redirect("/admin/norms");
 }

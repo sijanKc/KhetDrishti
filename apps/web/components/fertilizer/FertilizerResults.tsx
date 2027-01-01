@@ -2,7 +2,10 @@
 
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import type { FertilizerCrop } from "@/lib/fertilizer-norms";
+import type {
+  FertilizerCrop,
+  FertilizerReference,
+} from "@/lib/fertilizer-norms";
 import { formatAreaValue, type LandUnit } from "@/lib/land";
 
 export type FertilizerApiResponse =
@@ -28,6 +31,8 @@ export type FertilizerApiResponse =
         fym_t_per_ha: number | null;
         applicationNote: string | null;
         source: string | null;
+        references: FertilizerReference[];
+        reviewedBy: string | null;
       };
       result: {
         urea_kg: number;
@@ -107,6 +112,7 @@ export function FertilizerResults({
   const cropName = t.scan.crops[response.crop].name;
   const unitLabel = farmUnits[response.unit];
   const { norm, result } = response;
+  const reviewedBy = norm.reviewedBy?.trim();
 
   return (
     <section aria-live="polite" className="space-y-4">
@@ -187,6 +193,12 @@ export function FertilizerResults({
           </p>
         )}
 
+        {reviewedBy && (
+          <p className="font-semibold text-forest">
+            {ft.verifiedBy.replace("{name}", reviewedBy)}
+          </p>
+        )}
+
         {norm.applicationNote && (
           <p>
             <span className="font-semibold text-stone-900">
@@ -194,6 +206,32 @@ export function FertilizerResults({
             </span>{" "}
             {norm.applicationNote}
           </p>
+        )}
+
+        {norm.references.length > 0 && (
+          <div>
+            <p className="font-semibold text-stone-900">{ft.referencesTitle}</p>
+            <ul className="mt-1 space-y-1">
+              {norm.references.map((reference, index) => (
+                <li key={`${reference.title}-${index}`}>
+                  {reference.url ? (
+                    <a
+                      href={reference.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-forest underline underline-offset-2"
+                    >
+                      {reference.title}
+                    </a>
+                  ) : (
+                    <span className="font-medium">{reference.title}</span>
+                  )}{" "}
+                  — {reference.publisher}
+                  {reference.year ? ` · ${reference.year}` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     </section>

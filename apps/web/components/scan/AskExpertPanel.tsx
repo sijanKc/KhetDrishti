@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { UserCheck } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import type { PredictResponse, ScanCrop } from "@/lib/scan-rules";
+import {
+  canAskExpert,
+  type PredictResponse,
+  type ScanCrop,
+} from "@/lib/scan-rules";
 import type { UserRole } from "@/lib/roles";
 import type { TranslationContent } from "@/lib/i18n";
 
@@ -14,6 +18,11 @@ interface AskExpertPanelProps {
   photo: File | null;
   role: UserRole | null | undefined;
   uncertain: boolean;
+  defaultNote?: string;
+  defaultOpen?: boolean;
+  buttonLabel?: string;
+  hideSuggestion?: boolean;
+  secondaryAction?: ReactNode;
 }
 
 function getErrorMessage(
@@ -53,11 +62,17 @@ export function AskExpertPanel({
   photo,
   role,
   uncertain,
+  defaultNote = "",
+  defaultOpen = false,
+  buttonLabel,
+  hideSuggestion = false,
+  secondaryAction,
 }: AskExpertPanelProps) {
   const { t } = useLanguage();
   const text = t.scan.result;
-  const [open, setOpen] = useState(false);
-  const [note, setNote] = useState("");
+  const isEligible = uncertain || canAskExpert(result);
+  const [open, setOpen] = useState(defaultOpen);
+  const [note, setNote] = useState(defaultNote);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +84,7 @@ export function AskExpertPanel({
       setError(text.caseConsentRequired);
       return;
     }
-    if (!photo || !uncertain || busy) {
+    if (!photo || !isEligible || busy) {
       return;
     }
 
@@ -82,6 +97,8 @@ export function AskExpertPanel({
     formData.append("top3", JSON.stringify(result.top3.slice(0, 3)));
     formData.append("note", note);
     formData.append("consent", "true");
+    formData.append("gateStatus", result.status);
+    formData.append("cropMismatch", result.crop_mismatch ? "true" : "false");
 
     try {
       const response = await fetch("/api/cases", {
@@ -103,7 +120,7 @@ export function AskExpertPanel({
 
   if (role === null) {
     return (
-      <div className="rounded-xl border border-forest/20 bg-mint-soft/70 p-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-forest/20 bg-mint-soft/70 p-4">
         <Link
           href="/login"
           className="inline-flex min-h-12 items-center gap-2 rounded-lg px-2 font-semibold text-forest underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
@@ -111,48 +128,53 @@ export function AskExpertPanel({
           <UserCheck className="h-5 w-5 shrink-0" />
           {text.loginToAskExpert}
         </Link>
+        {secondaryAction}
       </div>
     );
   }
 
   if (role && role !== "FARMER") {
     return (
-      <p className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700">
-        {text.farmerOnly}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3">
+        <p className="text-sm text-stone-700">{text.farmerOnly}</p>
+        {secondaryAction}
+      </div>
     );
   }
 
   return (
     <section className="space-y-3 rounded-xl border border-forest/20 bg-mint-soft/50 p-4">
-      {uncertain && (
+      {!hideSuggestion && uncertain && (
         <p className="text-sm leading-relaxed text-stone-700">
           {text.uncertainSuggestion}
         </p>
       )}
-      {role === undefined ? (
-        <button
-          type="button"
-          disabled
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-stone-200 px-5 text-base font-semibold text-stone-600 sm:w-auto"
-        >
-          <UserCheck className="h-5 w-5 shrink-0" />
-          {text.checkingAccount}
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => {
-            setOpen((current) => !current);
-            setError(null);
-          }}
-          disabled={!uncertain || !photo || Boolean(caseId)}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-forest px-5 text-base font-semibold text-white transition-colors hover:bg-forest-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600 sm:w-auto"
-        >
-          <UserCheck className="h-5 w-5 shrink-0" />
-          {text.askExpertBtn}
-        </button>
-      )}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+        {role === undefined ? (
+          <button
+            type="button"
+            disabled
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-stone-200 px-5 text-base font-semibold text-stone-600 sm:w-auto"
+          >
+            <UserCheck className="h-5 w-5 shrink-0" />
+            {text.checkingAccount}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setOpen((current) => !current);
+              setError(null);
+            }}
+            disabled={!isEligible || !photo || Boolean(caseId)}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-forest px-5 text-base font-semibold text-white transition-colors hover:bg-forest-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600 sm:w-auto"
+          >
+            <UserCheck className="h-5 w-5 shrink-0" />
+            {buttonLabel ?? text.askExpertBtn}
+          </button>
+        )}
+        {secondaryAction}
+      </div>
 
       {caseId ? (
         <div

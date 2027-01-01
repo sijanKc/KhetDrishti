@@ -134,6 +134,14 @@ export function ExpertLoginForm() {
         error={passwordError ? text.errors.passwordRequired : undefined}
         showLabel={text.showPassword}
         hideLabel={text.hidePassword}
+        labelAction={
+          <Link
+            href="/forgot-password"
+            className="text-sm font-semibold text-[#14532D] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D]"
+          >
+            {t.loginForm.forgot.linkLabel}
+          </Link>
+        }
         disabled={submitting}
         required
         onChange={setPassword}

@@ -96,10 +96,15 @@ export async function POST(request: Request) {
   const sortedResults = [...scan.data.results].sort(
     (left, right) => right.confidence - left.confidence
   );
+  const flaggedByGate =
+    parsedForm.data.gateStatus === "not_leaf" ||
+    parsedForm.data.gateStatus === "needs_expert" ||
+    parsedForm.data.cropMismatch === "true";
   const top1 = sortedResults[0];
   if (
     !top1 ||
-    (top1.confidence >= MIN_CONFIDENCE &&
+    (!flaggedByGate &&
+      top1.confidence >= MIN_CONFIDENCE &&
       scan.data.cropMatch >= MIN_CROP_MATCH)
   ) {
     return NextResponse.json({ error: "caseNotUncertain" }, { status: 400 });
